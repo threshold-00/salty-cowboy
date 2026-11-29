@@ -20,6 +20,9 @@ printing it again. This applies to any generated text meant for another app, not
 ```
 /
 ├── index.html          # the app (single file, no build step)
+├── content.js          # photo and text overrides written by the admin page, see "Editable content"
+├── admin/index.html    # the admin page Simone and Chloe edit from (noindex, password via the Worker)
+├── admin-worker/       # Cloudflare Worker behind the admin page; setup in its README.md
 ├── apps-script/        # Apps Script for the booking log endpoint, NOT deployed from here
 ├── CLAUDE.md           # this file
 ├── CHANGELOG.md        # dated list of shipped changes
@@ -93,6 +96,39 @@ This is all purely presentational, CSS-hide (`display: none`) not unmount. `buil
 - **WhatsApp messages are always English** regardless of the UI language the user has selected.
 - **Ro's preferred deliverable format:** an updated file plus a matching TSV paste block for the sheet, plus a CHANGELOG.md entry summarising what shifted and why.
 
+## Editable content (29 Nov 2026 ADMIN-EDITOR)
+
+Simone and Chloe change photos and text at `/admin/`. Ro chose: password login through a Cloudflare
+Worker, **Ro approves before anything is live**, and all three languages edited side by side.
+
+- **How it flows:** the admin page posts to the Worker (`admin-worker/worker.js`). The Worker checks the
+  password (`EDITORS` secret), commits `content.js` and any new photos (`images/uploads/`) to the
+  `content-draft` branch and opens a pull request into `main`. Ro merges it to publish, or closes it.
+  Later saves add to the open pull request. The pull request body links `/?preview=draft`.
+- **`content.js` wins.** It holds only what differs from the defaults in `index.html` (`T` and
+  `ACTIVITIES`), and `applyContentOverrides` lays it on top at load. **Before changing copy or a photo in
+  `index.html`, check `content.js` for that key**: if it is there, the edit in `index.html` will not show.
+  When Ro asks for a copy change to a key that `content.js` overrides, change it in `content.js` (keep
+  the JSON valid) or ask Ro which wins.
+- **What is editable** is the two lists `EDITABLE_TEXT_KEYS` and `EDITABLE_TEXT_MAPS` in `index.html`,
+  plus each activity's card photo, crop position and (photoshoots) four gallery photos, and each category's
+  card photo. Prices, durations, time slots, group caps and weight rules are deliberately not editable;
+  they drive the WhatsApp message and Simone's sheet, so they stay with Ro and this workflow.
+  The `groups` lines are editable text, so a group-size or weight line can drift from the real rule: check
+  them when reviewing a draft.
+- **The admin page copies nothing.** It loads the engine in an iframe with `?preview=1`, which exposes
+  `window.SC_ENGINE` (defaults, activity list, editable keys). Adding a key to the lists makes it
+  editable in the engine; the admin page also needs a `textField(...)` line to show it.
+- **Previews:** `?preview=1` reads `localStorage.sc_preview_content` (the admin page's own live preview);
+  `?preview=draft` fetches the draft from the Worker before the first render and shows a black bar.
+  Both turn off the booking log and never open WhatsApp.
+- **`CONTENT_API`** in `index.html` is the Worker's address. Empty means not set up: the live site is
+  unaffected, the admin page says it is not switched on yet, and `?preview=draft` shows live content.
+- **Tests:** `tests/content-check.js` validates `content.js` (shape, known keys, no em-dashes, every photo
+  exists) and runs in CI on every pull request, so a bad draft shows a red cross before Ro merges.
+  `tests/admin-worker.js` runs the Worker against a fake GitHub. Both run in CI.
+- Uploaded photos are resized in the browser to 2000px on the long edge, JPEG quality 0.85.
+
 ## Default change workflow (automatic, no need to ask)
 
 For every spec or pricing change, always do ALL of the following steps in order without being prompted:
@@ -115,6 +151,8 @@ cd tests && npm install
 cd tests
 node assert.js           # string assertions
 node smoke.js            # jsdom render check
+node content-check.js    # content.js from the admin page
+node admin-worker.js     # admin Worker against a fake GitHub
 
 # Syntax-check the inlined JSX (from the repo root)
 cd ..
@@ -173,9 +211,11 @@ Not applicable:
 **Each photoshoot's `gallery` array is read by a hardcoded `[0, 1, 2, 3].map(...)`** (the `gallery-row` thumbnail grid shown when a customer taps into a photoshoot activity): exactly 4 thumbnails, for every photoshoot, with no per-activity override. A 5th photo for any one photoshoot means either dropping one of its existing 4 or extending the grid to 5 everywhere; it's not just a config change. Cottages' main card image was swapped to a new client photo on 9 Oct 2026 (COTTAGES-PHOTO-SWAP); the old main photo (`images/photo-cottages.jpg`'s prior content) was added to the gallery in place of `gallery-cottages-1`, dropped because it was a near-duplicate composition (same window-seat scene) of the old main photo now taking its slot. Ro chose this over extending the grid to 5, since every other photoshoot would then show an unused 5th slot.
 
 **Photoshoots gained its own `categoryImage`** (9 Oct 2026, PHOTOSHOOTS-CATEGORY-IMG, Ro's explicit request), pinned to Paddock's card photo (`images/photo-paddock-card.jpg`), same pattern Lessons already used. Before this, the Photoshoots category card fell back to `items[0].image` (Beach & Ricefields'), so the category card and Beach & Ricefields' own activity card were forced to show the same photo and couldn't be swapped independently, same problem Lessons' `categoryImage` solved on 7 Oct 2026. Rides still has no `categoryImage` and still falls back to `items[0].image` (`beach`'s).
+**Shoot details, required** (29 Nov 2026 SHOOT-DETAILS, Chloe via Ro): after "Number of models", every photoshoot asks "People coming in total, including models" (`shootInfo.team`, pills from the model count up to `maxPeople`; lowering below the model count is impossible and raising the model count above it clears it), then, before "Who's taking the photos?", "What's the shoot for?" (`SHOOT_PURPOSES`: personal, prewedding, fashion, brand, other). Other needs a short text; brand needs a name, and takes an optional website or Instagram. All of it lives in one `shootInfo` state object, reset with `EMPTY_SHOOT_INFO` beside every `setPhotographerAddon(null)`, and `shootInfoComplete` gates `detailsComplete`. The WhatsApp message replaces "Group size" with "Models: N" and "People coming in total: N" for photoshoots, then "Shoot for", "Brand" and "Website/socials" ("not given" when empty). None of it is logged; the booking log schema is unchanged.
+
 Every photoshoot card and the step-2 detail screen show: "BYO Photographer or add a Salty Cowboy photographer" (descriptive text only, not a selectable). Riding-experience selector is never shown for photoshoots (unchanged).
 
-**Photographer choice, required** (8 Nov 2026, Simone: she must know whether they bring their own): every photoshoot asks "Who's taking the photos?" with two rows, "We're bringing our own photographer" and "Add a Salty Cowboy photographer: IDR ... (N photos)". `photographerAddon` is null until one is picked, and `detailsComplete` waits for it. Own photographer adds "Photographer: bringing their own" to the WhatsApp message. Photoshoot people are "Models" in the form and the message. Every photoshoot description carries Ro's static line: "All photoshoots are static. No riding except in Walk to the beach, for the Beach Shoot only, and you can wear a suitable dress." The Salty Cowboy row was originally a single checkbox, Sits at the bottom of **"2. Who's coming?"**, directly after the "I'm booking for someone else" checkbox, hidden with `section2Collapsed`. Price and photo count auto-match whichever duration the customer already picked for their own shoot. Flat rate of IDR 2,000,000 and 20 photos per hour (1 Sep 2026 PHOTOG-PRICE-FLAT, replacing the old IDR 2,500,000-anchored block formula): 1hr = IDR 2,000,000 (20 photos), 1.5hr = IDR 3,000,000 (30 photos), 2hr = IDR 4,000,000 (40 photos), 3hr = IDR 6,000,000 (60 photos). The 1/1.5/2hr figures are Ro's exact given values; the 3hr figure (Stable, Paddock, and Cottages' only duration) extrapolates the same flat rate, per Ro's explicit confirmation, awaiting Simone's sign-off like the other derived prices below. There is no way to add a photographer package for a duration longer or shorter than the shoot itself. Checkbox label shows price and photo count only, no duration; duration still appears in the confirm summary and WhatsApp message. When checked, the computed price is added to the displayed total and included in the WhatsApp message and booking summary.
+**Photographer choice, required** (8 Nov 2026, Simone: she must know whether they bring their own): every photoshoot asks "Who's taking the photos?" with two rows, "We're bringing our own photographer" and "Add a Salty Cowboy photographer: IDR ... (N photos)". `photographerAddon` is null until one is picked, and `detailsComplete` waits for it. Own photographer adds "Photographer: bringing their own" to the WhatsApp message. Photoshoot people are "Models" in the form and the message. Every photoshoot description except Cottages carries Ro's static line: "All photoshoots are static. No riding except in Walk to the beach, for the Beach Shoot only, and you can wear a suitable dress." (Cottages dropped it on 29 Nov 2026, COTTAGES-NO-STATIC: Chloe said it made people think the Cottages shoot involves a horse, and it has none. The Photoshoots intro still carries it.) The Salty Cowboy row was originally a single checkbox, Sits at the bottom of **"2. Who's coming?"**, directly after the "I'm booking for someone else" checkbox, hidden with `section2Collapsed`. Price and photo count auto-match whichever duration the customer already picked for their own shoot. Flat rate of IDR 2,000,000 and 20 photos per hour (1 Sep 2026 PHOTOG-PRICE-FLAT, replacing the old IDR 2,500,000-anchored block formula): 1hr = IDR 2,000,000 (20 photos), 1.5hr = IDR 3,000,000 (30 photos), 2hr = IDR 4,000,000 (40 photos), 3hr = IDR 6,000,000 (60 photos). The 1/1.5/2hr figures are Ro's exact given values; the 3hr figure (Stable, Paddock, and Cottages' only duration) extrapolates the same flat rate, per Ro's explicit confirmation, awaiting Simone's sign-off like the other derived prices below. There is no way to add a photographer package for a duration longer or shorter than the shoot itself. Checkbox label shows price and photo count only, no duration; duration still appears in the confirm summary and WhatsApp message. When checked, the computed price is added to the displayed total and included in the WhatsApp message and booking summary.
 
 ### Rides
 

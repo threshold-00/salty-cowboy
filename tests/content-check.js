@@ -1,0 +1,69 @@
+// Checks content.js, the file the admin page writes (29 Nov 2026 ADMIN-EDITOR).
+// CI runs this on every pull request, so a draft from /admin/ shows a red
+// cross before Ro merges it if anything in it would break the live page.
+// Run from inside tests/:  node content-check.js
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const problems = [];
+
+const text = fs.readFileSync(path.join(ROOT, 'content.js'), 'utf8');
+const marker = 'window.SC_CONTENT =';
+let content = null;
+if (!text.includes(marker)) problems.push('content.js does not set window.SC_CONTENT');
+else {
+  try {
+    content = JSON.parse(text.slice(text.indexOf('{', text.indexOf(marker)), text.lastIndexOf('}') + 1));
+  } catch (e) { problems.push('content.js is not valid JSON: ' + e.message); }
+}
+
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const list = name => JSON.parse(html.match(new RegExp('const ' + name + ' = (\\[[^\\]]*\\]);'))[1]);
+const TEXT_KEYS = list('EDITABLE_TEXT_KEYS');
+const TEXT_MAPS = list('EDITABLE_TEXT_MAPS');
+const IDS = Object.keys(JSON.parse('{' + html.match(/const ACTIVITY_SLUGS = \{([^}]*)\}/)[1].replace(/(\w+):/g, '"$1":') + '}'));
+const CATS = ['Rides', 'Photoshoots', 'Lessons'];
+
+function checkText(where, v) {
+  if (typeof v !== 'string') return problems.push(where + ' is not text');
+  if (v.includes('\u2014')) problems.push(where + ' has a long dash (house style: comma or full stop)');
+  if (v.length > 5000) problems.push(where + ' is over 5000 characters, the engine ignores it');
+}
+function checkImage(where, v) {
+  if (typeof v !== 'string' || !/^images\/[a-z0-9_\/-]+\.(jpe?g|png|webp|avif)$/i.test(v) || v.includes('..')) return problems.push(where + ' is not an images/ path: ' + v);
+  if (!fs.existsSync(path.join(ROOT, v))) problems.push(where + ' points at a missing file: ' + v);
+}
+
+if (content) {
+  for (const k of Object.keys(content)) if (k !== 'text' && k !== 'photos') problems.push('unknown section "' + k + '"');
+  for (const [lang, o] of Object.entries(content.text || {})) {
+    if (!['en', 'id', 'ru'].includes(lang)) { problems.push('unknown language ' + lang); continue; }
+    for (const [k, v] of Object.entries(o)) {
+      if (TEXT_KEYS.includes(k)) checkText(lang + '.' + k, v);
+      else if (TEXT_MAPS.includes(k)) {
+        for (const [id, s] of Object.entries(v)) {
+          if (!(k === 'categories' ? CATS : IDS).includes(id)) problems.push(lang + '.' + k + ' names an unknown "' + id + '"');
+          checkText(lang + '.' + k + '.' + id, s);
+        }
+      } else problems.push(lang + '.' + k + ' is not an editable text');
+    }
+  }
+  const photos = content.photos || {};
+  for (const [id, p] of Object.entries(photos.activities || {})) {
+    if (!IDS.includes(id)) problems.push('photos for unknown activity "' + id + '"');
+    if (p.image !== undefined) checkImage(id + ' card photo', p.image);
+    if (p.imagePosition !== undefined && !/^(left|center|right)( \d{1,3}%)?$/.test(p.imagePosition)) problems.push(id + ' photo position is not valid: ' + p.imagePosition);
+    if (p.gallery !== undefined) (Array.isArray(p.gallery) ? p.gallery : [null]).forEach((g, i) => checkImage(id + ' gallery ' + (i + 1), g));
+  }
+  for (const [c, v] of Object.entries(photos.categories || {})) {
+    if (!CATS.includes(c)) problems.push('photo for unknown category "' + c + '"');
+    checkImage(c + ' category photo', v);
+  }
+}
+
+if (problems.length) {
+  console.log('content.js problems:');
+  problems.forEach(p => console.log('  ✗ ' + p));
+  process.exit(1);
+}
+console.log('content.js OK (' + (content && Object.keys(content).length ? 'has overrides' : 'no overrides') + ')');

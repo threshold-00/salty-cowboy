@@ -1,0 +1,14 @@
+# Salty Cowboy admin Worker. Setup steps are in README.md in this folder.
+name = "salty-cowboy-admin"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+REPO = "threshold-00/salty-cowboy"
+BASE_BRANCH = "main"
+DRAFT_BRANCH = "content-draft"
+SITE_URL = "https://book.saltycowboybali.com"
+ALLOWED_ORIGINS = "https://book.saltycowboybali.com,https://threshold-00.github.io"
+
+# Secrets, set with `npx wrangler secret put NAME`, never written here:
+#   GITHUB_TOKEN, EDITORS, SESSION_SECRET, and optionally NTFY_TOPIC

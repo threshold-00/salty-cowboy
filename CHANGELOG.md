@@ -2,6 +2,56 @@
 
 All notable changes to the Salty Cowboy booking engine, most recent first.
 
+## 29 Nov 2026 - Photoshoots ask headcount, purpose and brand (SHOOT-DETAILS)
+
+Chloe's feedback via Ro: in "Who's coming?", ask how many people are coming, what the shoot is for,
+and for a brand its name and website or socials.
+
+- After "Number of models", every photoshoot now asks "People coming in total, including models"
+  (models, photographers, stylists and anyone else), up to the team limit (5, or 6 for Cottages).
+  It can't be fewer than the number of models.
+- New required question "What's the shoot for?": Personal, Pre-wedding or couple, Fashion, Brand or
+  business, Other. Other asks for a short description. Brand or business asks for the brand's name
+  (required) and its website or Instagram (optional).
+- Simone's WhatsApp message now says "Models: 2", "People coming in total: 4", "Shoot for: ...",
+  and for a brand "Brand: ..." and "Website/socials: ..." ("not given" if left empty). Rides and
+  lessons still say "Group size".
+- The booking summary shows the purpose and the total too. All three languages.
+- None of it goes into the booking log, so the log sheet is unchanged.
+- No pricing or offering data changed, so no Google Sheet update.
+
+## 29 Nov 2026 - Cottages description no longer mentions riding (COTTAGES-NO-STATIC)
+
+Chloe's feedback via Ro: the opening "All photoshoots are static. No riding except in Walk to the
+beach, for the Beach Shoot only, and you can wear a suitable dress." made people think the Cottages
+shoot puts them on a horse. Cottages has no horses, so that opening is removed from its description
+in all three languages. It now starts "Rustic wooden cottage interior...". Beach, Stable and Paddock
+keep the line, as does the Photoshoots intro. No pricing or offering data changed, so no Google Sheet
+update.
+
+## 29 Nov 2026 - Admin page for photos and text (ADMIN-EDITOR)
+
+Ro's request: a page where Simone and Chloe can update the photos and text on the booking page.
+Ro's choices: a password login, Ro approves every change before it goes live, and English, Bahasa
+and Russian edited side by side.
+
+- New page at book.saltycowboybali.com/admin/. Each person logs in with their own password, then
+  sees every editable text (front page heading, each category's name and intro, each activity's
+  name, description, includes, not included and group line, the rescue horses card and the notes
+  hint) and every photo (each activity's card photo and which part of it shows, the four gallery
+  photos on each photoshoot, and each category's card photo). A phone-sized preview beside it shows
+  the changes as they type.
+- If the English of a text changes and the other two languages do not, those two are marked
+  "needs updating". Long dashes are flagged.
+- "Send to Ro for approval" saves everything as one pull request on GitHub, with a preview link.
+  Merging it publishes; closing it throws it away. Prices, times and booking rules are not on the
+  admin page.
+- The live site reads the approved changes from a new file, content.js, which is empty today, so
+  nothing on the booking page looks different yet.
+- Not switched on until Ro sets up the small Cloudflare Worker behind it (admin-worker/README.md,
+  about 15 minutes) and its address goes into index.html.
+- No offering data changed, so no sheet update.
+
 ## 12 Nov 2026 - Heading says experience and accommodation (HERO-ACCOMMODATION)
 
 Ro's instruction: the heading "Book your experience" becomes "Book your experience and accommodation".

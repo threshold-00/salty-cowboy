@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Salty Cowboy · Edit the booking page</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" />
+  <!--
+    Admin page (29 Nov 2026 ADMIN-EDITOR). Simone and Chloe change photos and
+    text here. Saving sends the changes to the admin Worker (admin-worker/),
+    which commits them to the content-draft branch and opens a pull request.
+    Nothing reaches customers until Ro merges it. The list of what can be
+    edited, and the current defaults, come from the engine itself
+    (window.SC_ENGINE in index.html with ?preview=1), so this page never
+    copies the engine's text.
+  -->
+  <style>
+    :root {
+      --ink: #141414;
+      --paper: #ffffff;
+      --panel: #f7f7f7;
+      --line: #e4e4e4;
+      --muted: #6b6b6b;
+      --flag: #9a5b00;
+      --flag-bg: #fff4e0;
+      --ok: #1f6b3a;
+      --danger: #9b1c1c;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--paper); color: var(--ink); font: 400 15px/1.5 Outfit, system-ui, sans-serif; }
+    button, input, textarea, select { font: inherit; color: inherit; }
+    a { color: inherit; }
+    .hidden { display: none !important; }
+
+    /* Login */
+    .login { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: var(--ink); }
+    .login form { width: 100%; max-width: 360px; background: var(--paper); border-radius: 16px; padding: 28px 24px; }
+    .login h1 { margin: 0 0 6px; font-size: 22px; font-weight: 600; }
+    .login p { margin: 0 0 18px; color: var(--muted); }
+    .login label { display: block; font-weight: 500; margin-bottom: 6px; }
+    .login input { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; font-size: 16px; }
+    .login .btn { width: 100%; margin-top: 14px; }
+    .msg-error { color: var(--danger); margin-top: 10px; min-height: 1.5em; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--ink); background: var(--ink); color: #fff; font-weight: 500; cursor: pointer; }
+    .btn:hover { background: #333; }
+    .btn[disabled] { opacity: .45; cursor: default; }
+    .btn--ghost { background: transparent; color: var(--ink); }
+    .btn--ghost:hover { background: var(--panel); }
+    .btn--small { padding: 6px 12px; font-size: 13px; }
+    .linkbtn { background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; color: var(--muted); font-size: 13px; }
+    .linkbtn:hover { color: var(--ink); }
+
+    /* App shell */
+    header.top { position: sticky; top: 0; z-index: 20; background: var(--ink); color: #fff; padding: 12px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    header.top h1 { margin: 0; font-size: 17px; font-weight: 600; flex: 1; }
+    header.top .who { font-size: 13px; opacity: .8; }
+    header.top .linkbtn { color: #fff; opacity: .8; }
+    .status { padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .status strong { font-weight: 600; }
+    .status.ok { background: #eef7f1; }
+    .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr) 420px; align-items: start; }
+    nav.sections { position: sticky; top: 60px; padding: 20px 12px 20px 20px; max-height: calc(100vh - 60px); overflow: auto; }
+    nav.sections a { display: block; padding: 7px 10px; border-radius: 8px; text-decoration: none; color: var(--muted); }
+    nav.sections a:hover { background: var(--panel); color: var(--ink); }
+    nav.sections a .count { float: right; font-size: 12px; background: var(--ink); color: #fff; border-radius: 999px; padding: 0 7px; }
+    main.editor { padding: 20px 24px 140px; min-width: 0; }
+    .intro-help { color: var(--muted); margin: 0 0 24px; max-width: 760px; }
+    section.group { margin-bottom: 40px; scroll-margin-top: 80px; }
+    section.group > h2 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+    section.group > .sub { color: var(--muted); margin: 0 0 16px; }
+    .activity { border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-bottom: 18px; scroll-margin-top: 80px; }
+    .activity > h3 { margin: 0 0 14px; font-size: 18px; font-weight: 600; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+    .activity > h3 .linkbtn { font-weight: 400; }
+
+    .field { margin-bottom: 18px; }
+    .field-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+    .field-label { font-weight: 600; font-size: 14px; }
+    .field-hint { color: var(--muted); font-size: 13px; }
+    .field-head .changed { font-size: 12px; background: var(--ink); color: #fff; border-radius: 999px; padding: 1px 8px; }
+    .langs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .lang { display: flex; flex-direction: column; gap: 4px; }
+    .lang-name { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; display: flex; gap: 6px; align-items: center; }
+    .lang textarea, .lang input { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fff; resize: vertical; }
+    .lang textarea { min-height: 70px; line-height: 1.45; overflow: hidden; }
+    .lang textarea:focus, .lang input:focus { outline: 2px solid var(--ink); outline-offset: -1px; }
+    .lang.is-changed textarea, .lang.is-changed input { border-color: var(--ink); background: #fcfcfc; }
+    .flag { display: inline-block; font-size: 11px; text-transform: none; letter-spacing: 0; color: var(--flag); background: var(--flag-bg); border-radius: 999px; padding: 0 7px; }
+    .warn { color: var(--flag); font-size: 12px; }
+
+    .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+    .photo { border: 1px solid var(--line); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .photo.is-changed { border-color: var(--ink); }
+    .photo-img { aspect-ratio: 4 / 3; border-radius: 6px; background: var(--panel) center / cover no-repeat; display: grid; place-items: center; color: var(--muted); font-size: 12px; text-align: center; padding: 6px; }
+    .photo-label { font-size: 13px; font-weight: 600; }
+    .photo select { width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font-size: 13px; background: #fff; }
+    .photo-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .photo input[type=file] { display: none; }
+
+    aside.preview { position: sticky; top: 60px; height: calc(100vh - 60px); border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; }
+    .preview-head { padding: 12px 16px; display: flex; gap: 8px; align-items: center; border-bottom: 1px solid var(--line); }
+    .preview-head select { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: #fff; }
+    .preview-frame { flex: 1; display: flex; justify-content: center; padding: 14px; overflow: hidden; }
+    .preview-frame iframe { width: 390px; height: 100%; border: 1px solid var(--line); border-radius: 18px; background: #fff; }
+    .preview-note { font-size: 12px; color: var(--muted); padding: 0 16px 12px; text-align: center; }
+    .preview-close { display: none; }
+
+    footer.savebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: #fff; border-top: 1px solid var(--line); padding: 12px 20px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; box-shadow: 0 -6px 18px rgba(0,0,0,.06); }
+    footer.savebar .count { font-weight: 600; }
+    footer.savebar input { flex: 1; min-width: 200px; border: 1px solid var(--line); border-radius: 999px; padding: 10px 16px; }
+    .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 40; background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 12px; max-width: calc(100% - 32px); box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+    .toast.error { background: var(--danger); }
+    .loading-screen { min-height: 100vh; display: grid; place-items: center; color: var(--muted); padding: 24px; text-align: center; }
+    .preview-toggle { display: none; }
+
+    @media (max-width: 1180px) {
+      .layout { grid-template-columns: minmax(0, 1fr) 400px; }
+      nav.sections { display: none; }
+    }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      main.editor { padding: 16px 16px 180px; }
+      .langs { grid-template-columns: minmax(0, 1fr); }
+      aside.preview { display: none; position: fixed; inset: 0; z-index: 50; height: auto; border: 0; }
+      aside.preview.open { display: flex; }
+      .preview-close { display: inline-flex; }
+      .preview-frame iframe { width: 100%; max-width: 390px; }
+      .preview-toggle { display: inline-flex; }
+      header.top { padding: 10px 16px; gap: 10px; }
+      header.top h1 { font-size: 16px; }
+      header.top .who { display: none; }
+      .status { padding: 10px 16px; }
+      footer.savebar { padding: 10px 16px; }
+      footer.savebar input { order: 3; flex-basis: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loadingScreen" class="loading-screen">Loading the booking page…</div>
+
+  <div id="loginScreen" class="login hidden">
+    <form id="loginForm" autocomplete="on">
+      <h1>Salty Cowboy</h1>
+      <p>Edit the photos and text on the booking page.</p>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required />
+      <button class="btn" type="submit">Log in</button>
+      <div class="msg-error" id="loginError" role="alert"></div>
+    </form>
+  </div>
+
+  <div id="app" class="hidden">
+    <header class="top">
+      <h1>Edit the booking page</h1>
+      <button class="btn btn--ghost btn--small preview-toggle" type="button" id="openPreview" style="color:#fff;border-color:#fff">Preview</button>
+      <span class="who" id="whoName"></span>
+      <button class="linkbtn" type="button" id="logout">Log out</button>
+    </header>
+    <div class="status" id="status"></div>
+    <div class="layout">
+      <nav class="sections" id="sectionNav" aria-label="Sections"></nav>
+      <main class="editor" id="editor">
+        <p class="intro-help">Change any photo or text below, check it in the preview, then press <strong>Send to Ro for approval</strong>. Nothing changes on the live booking page until Ro approves it. Each text has English, Bahasa and Russian side by side: if you change the English, please update the other two as well (they are marked until you do).</p>
+      </main>
+      <aside class="preview" id="preview" aria-label="Preview">
+        <div class="preview-head">
+          <select id="previewPage" aria-label="Page to preview"></select>
+          <button class="btn btn--ghost btn--small" type="button" id="refreshPreview">Refresh</button>
+          <button class="btn btn--small preview-close" type="button" id="closePreview">Close</button>
+        </div>
+        <div class="preview-frame"><iframe id="frame" title="Booking page preview"></iframe></div>
+        <div class="preview-note">Preview with your changes. Bookings can't be sent from here.</div>
+      </aside>
+    </div>
+    <footer class="savebar">
+      <span class="count" id="changeCount">No changes yet</span>
+      <input id="summary" type="text" maxlength="200" placeholder="What did you change? (optional, helps Ro)" />
+      <button class="btn" type="button" id="saveBtn" disabled>Send to Ro for approval</button>
+    </footer>
+  </div>
+  <div id="toast" class="toast hidden" role="status"></div>
+
+<script>
+(function () {
+  "use strict";
+  var TOKEN_KEY = "sc_admin_token";
+  var PREVIEW_KEY = "sc_preview_content";
+  var LANG_NAMES = { en: "English", id: "Bahasa", ru: "Русский" };
+  var CATEGORY_NAMES = { Rides: "Rides", Photoshoots: "Photoshoots", Lessons: "Lessons" };
+  var POSITIONS = [
+    ["center 0%", "Show the top of the photo"],
+    ["center 25%", "Show the upper part"],
+    ["center", "Show the middle"],
+    ["center 75%", "Show the lower part"],
+    ["center 100%", "Show the bottom of the photo"]
+  ];
+  var MAX_PHOTO_EDGE = 2000;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var frame = $("frame");
+  var S = {
+    engine: null, api: "", token: null, editor: "",
+    defaults: {},   // field -> engine default
+    baseline: {},   // field -> what is saved now (live, or the waiting draft)
+    values: {},     // field -> what is on screen
+    baseSha: null, pr: null,
+    fieldMeta: {},  // field -> { activity }
+    inputs: {},     // field -> [elements to refresh]
+    previewTimer: null
+  };
+
+  // ─── Small helpers ─────────────────────────────────────────────────────────
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === "text") e.textContent = attrs[k];
+      else if (k === "class") e.className = attrs[k];
+      else if (k.slice(0, 2) === "on") e.addEventListener(k.slice(2), attrs[k]);
+      else e.setAttribute(k, attrs[k]);
+    });
+    (kids || []).forEach(function (c) { if (c) e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return e;
+  }
+  function toast(text, isError) {
+    var t = $("toast");
+    t.textContent = text;
+    t.className = "toast" + (isError ? " error" : "");
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(function () { t.className = "toast hidden"; }, isError ? 8000 : 5000);
+  }
+  function storage(key, value) {
+    try {
+      if (value === undefined) return localStorage.getItem(key);
+      if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value);
+    } catch (e) { return null; }
+  }
+  function apiBase() {
+    // A different Worker address only for local testing, never on the live site.
+    try {
+      var o = new URLSearchParams(location.search).get("api");
+      if (o && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return o.replace(/\/$/, "");
+    } catch (e) {}
+    return (S.engine && S.engine.api) || "";
+  }
+  function request(method, path, body) {
+    return fetch(S.api + path, {
+      method: method,
+      headers: Object.assign({ "Content-Type": "application/json" }, S.token ? { Authorization: "Bearer " + S.token } : {}),
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok) { var err = new Error(d.error || "Something went wrong. Please try again."); err.status = r.status; throw err; }
+        return d;
+      });
+    }, function () { throw new Error("Can't reach the server. Check your internet connection and try again."); });
+  }
+  // Where a stored photo path can be shown from this page.
+  function photoUrl(v) {
+    if (!v) return "";
+    if (v.indexOf("data:") === 0) return v;
+    if (v.indexOf("images/uploads/") === 0 && S.api) return S.api + "/api/draft-file?path=" + encodeURIComponent(v);
+    return "../" + v;
+  }
+
+  // Text boxes grow to show everything, so nothing is hidden while editing.
+  var autosizers = [];
+  function autosize(t) {
+    if (!t.offsetParent) return;
+    t.style.height = "auto";
+    t.style.height = (t.scrollHeight + 2) + "px";
+  }
+  window.addEventListener("resize", function () { autosizers.forEach(autosize); });
+
+  // ─── Fields: one flat key per editable value ───────────────────────────────
+  // text|<lang>|<key>, text|<lang>|<map>|<id>, photo|act|<id>|image,
+  // photo|act|<id>|imagePosition, photo|act|<id>|gallery|<i>, photo|cat|<cat>
+  function flatten(content, into, d) {
+    var text = (content && content.text) || {};
+    S.engine.langs.forEach(function (lang) {
+      var t = text[lang] || {};
+      S.engine.textKeys.forEach(function (k) { if (typeof t[k] === "string") into["text|" + lang + "|" + k] = t[k]; });
+      S.engine.textMaps.forEach(function (m) {
+        var map = t[m] || {};
+        Object.keys(map).forEach(function (id) { if (typeof map[id] === "string") into["text|" + lang + "|" + m + "|" + id] = map[id]; });
+      });
+    });
+    var photos = (content && content.photos) || {};
+    var acts = photos.activities || {};
+    Object.keys(acts).forEach(function (id) {
+      var p = acts[id] || {};
+      if (p.image) into["photo|act|" + id + "|image"] = p.image;
+      if (p.imagePosition) into["photo|act|" + id + "|imagePosition"] = p.imagePosition;
+      if (Array.isArray(p.gallery)) p.gallery.forEach(function (g, i) { if (g) into["photo|act|" + id + "|gallery|" + i] = g; });
+    });
+    var cats = photos.categories || {};
+    Object.keys(cats).forEach(function (c) { if (cats[c]) into["photo|cat|" + c] = cats[c]; });
+    return into;
+  }
+  // Only what differs from the engine's own defaults goes into content.js.
+  function toContent(values) {
+    var out = {};
+    function put(path, v) {
+      var o = out;
+      for (var i = 0; i < path.length - 1; i++) o = o[path[i]] = o[path[i]] || {};
+      o[path[path.length - 1]] = v;
+    }
+    Object.keys(values).forEach(function (f) {
+      if (values[f] === S.defaults[f]) return;
+      var p = f.split("|");
+      if (p[0] === "text") put(["text"].concat(p.slice(1)), values[f]);
+      else if (p[1] === "cat") put(["photos", "categories", p[2]], values[f]);
+      else if (p[3] !== "gallery") put(["photos", "activities", p[2], p[3]], values[f]);
+    });
+    // The engine reads a gallery by position, so any change sends all four.
+    S.engine.activities.forEach(function (a) {
+      var slots = [0, 1, 2, 3].map(function (i) { return "photo|act|" + a.id + "|gallery|" + i; }).filter(function (f) { return f in values; });
+      if (slots.some(function (f) { return values[f] !== S.defaults[f]; })) put(["photos", "activities", a.id, "gallery"], slots.map(function (f) { return values[f]; }));
+    });
+    return out;
+  }
+  function changedFields() {
+    return Object.keys(S.values).filter(function (f) { return S.values[f] !== S.baseline[f]; });
+  }
+
+  // ─── Building the editor ───────────────────────────────────────────────────
+  function textField(container, label, hint, key, opts) {
+    opts = opts || {};
+    var fields = S.engine.langs.map(function (lang) { return "text|" + lang + "|" + key; });
+    var changedTag = el("span", { class: "changed hidden", text: "Changed" });
+    var undo = el("button", { class: "linkbtn hidden", type: "button", text: "Undo", onclick: function () {
+      fields.forEach(function (f) { S.values[f] = S.baseline[f]; });
+      refreshField();
+      changed();
+    } });
+    var head = el("div", { class: "field-head" }, [el("span", { class: "field-label", text: label }), hint ? el("span", { class: "field-hint", text: hint }) : null, changedTag, undo]);
+    var langBoxes = [];
+    var grid = el("div", { class: "langs" }, S.engine.langs.map(function (lang, i) {
+      var f = fields[i];
+      S.fieldMeta[f] = { activity: opts.activity || null };
+      var input = opts.short
+        ? el("input", { type: "text", "aria-label": label + ", " + LANG_NAMES[lang], lang: lang })
+        : el("textarea", { "aria-label": label + ", " + LANG_NAMES[lang], lang: lang, rows: opts.rows || 3 });
+      input.value = S.values[f] || "";
+      input.addEventListener("input", function () { S.values[f] = input.value; refreshField(); changed(); });
+      if (!opts.short) autosizers.push(input);
+      input.addEventListener("focus", function () { if (opts.activity) showInPreview(opts.activity); });
+      var flag = el("span", { class: "flag hidden", text: "needs updating" });
+      var warn = el("div", { class: "warn hidden", text: "Please use a comma or full stop instead of a long dash (\u2014)." });
+      var box = el("div", { class: "lang" }, [el("div", { class: "lang-name" }, [LANG_NAMES[lang] || lang, flag]), input, warn]);
+      langBoxes.push({ box: box, input: input, flag: flag, warn: warn, f: f, lang: lang });
+      return box;
+    }));
+    function refreshField() {
+      var any = false;
+      var enChanged = S.values[fields[0]] !== S.baseline[fields[0]];
+      langBoxes.forEach(function (b) {
+        var isChanged = S.values[b.f] !== S.baseline[b.f];
+        any = any || isChanged;
+        if (b.input.value !== (S.values[b.f] || "")) b.input.value = S.values[b.f] || "";
+        if (b.input.tagName === "TEXTAREA") autosize(b.input);
+        b.box.classList.toggle("is-changed", isChanged);
+        b.flag.classList.toggle("hidden", !(b.lang !== "en" && enChanged && !isChanged));
+        b.warn.classList.toggle("hidden", (S.values[b.f] || "").indexOf("\u2014") === -1);
+      });
+      changedTag.classList.toggle("hidden", !any);
+      undo.classList.toggle("hidden", !any);
+    }
+    fields.forEach(function (f) { (S.inputs[f] = S.inputs[f] || []).push(refreshField); });
+    refreshField();
+    container.appendChild(el("div", { class: "field" }, [head, grid]));
+  }
+
+  function photoField(container, label, field, opts) {
+    opts = opts || {};
+    S.fieldMeta[field] = { activity: opts.activity || null };
+    var posField = opts.positionField;
+    if (posField) S.fieldMeta[posField] = { activity: opts.activity || null };
+    var img = el("div", { class: "photo-img", role: "img", "aria-label": label });
+    var file = el("input", { type: "file", accept: "image/jpeg,image/png,image/webp,image/heic,image/*" });
+    var replace = el("button", { class: "btn btn--ghost btn--small", type: "button", text: "Replace photo", onclick: function () { file.click(); } });
+    var undo = el("button", { class: "linkbtn hidden", type: "button", text: "Undo", onclick: function () {
+      S.values[field] = S.baseline[field];
+      if (posField) S.values[posField] = S.baseline[posField];
+      refresh();
+      changed();
+    } });
+    var select = null;
+    if (posField) {
+      select = el("select", { "aria-label": label + ": which part shows on the card" });
+      select.addEventListener("change", function () { S.values[posField] = select.value; refresh(); changed(); });
+    }
+    file.addEventListener("change", function () {
+      var f = file.files && file.files[0];
+      file.value = "";
+      if (!f) return;
+      shrinkPhoto(f).then(function (dataUrl) {
+        S.values[field] = dataUrl;
+        refresh();
+        changed();
+        if (opts.activity) showInPreview(opts.activity);
+      }, function () { toast("That photo couldn't be opened. Please try a JPEG or PNG.", true); });
+    });
+    var box = el("div", { class: "photo" }, [el("div", { class: "photo-label", text: label }), img, select, el("div", { class: "photo-actions" }, [replace, undo]), file]);
+    function refresh() {
+      var v = S.values[field];
+      img.style.backgroundImage = v ? "url(\"" + photoUrl(v).replace(/"/g, "%22") + "\")" : "";
+      img.textContent = v ? "" : (opts.emptyText || "No photo");
+      if (select) {
+        var pos = S.values[posField] || "center";
+        img.style.backgroundPosition = pos;
+        select.innerHTML = "";
+        var list = POSITIONS.slice();
+        if (!list.some(function (p) { return p[0] === pos; })) list.unshift([pos, "As it is now"]);
+        list.forEach(function (p) { var o = el("option", { value: p[0], text: p[1] }); if (p[0] === pos) o.selected = true; select.appendChild(o); });
+      }
+      var isChanged = S.values[field] !== S.baseline[field] || (posField && S.values[posField] !== S.baseline[posField]);
+      box.classList.toggle("is-changed", !!isChanged);
+      undo.classList.toggle("hidden", !isChanged);
+    }
+    (S.inputs[field] = S.inputs[field] || []).push(refresh);
+    if (posField) (S.inputs[posField] = S.inputs[posField] || []).push(refresh);
+    refresh();
+    container.appendChild(box);
+  }
+
+  // Phone photos are often 5 to 10 MB; the site needs about 2000px.
+  function shrinkPhoto(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var im = new Image();
+      im.onload = function () {
+        var scale = Math.min(1, MAX_PHOTO_EDGE / Math.max(im.naturalWidth, im.naturalHeight));
+        var c = document.createElement("canvas");
+        c.width = Math.round(im.naturalWidth * scale);
+        c.height = Math.round(im.naturalHeight * scale);
+        var ctx = c.getContext("2d");
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL("image/jpeg", 0.85));
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); reject(new Error("decode")); };
+      im.src = url;
+    });
+  }
+
+  function buildEditor() {
+    var E = S.engine;
+    var main = $("editor");
+    var nav = $("sectionNav");
+    var navItems = [];
+    function section(id, title, sub) {
+      var s = el("section", { class: "group", id: "sec-" + id }, [el("h2", { text: title }), sub ? el("p", { class: "sub", text: sub }) : null]);
+      main.appendChild(s);
+      var count = el("span", { class: "count hidden" });
+      var a = el("a", { href: "#sec-" + id }, [title, count]);
+      nav.appendChild(a);
+      navItems.push({ section: s, count: count });
+      return s;
+    }
+
+    var front = section("front", "Front page", "The heading at the top of every screen.");
+    textField(front, "Heading, first line", null, "heroTitle1", { short: true });
+    textField(front, "Heading, second line", null, "heroTitle2", { short: true });
+    textField(front, "Under the heading", null, "heroSub", { short: true });
+
+    E.categories.forEach(function (cat) {
+      var s = section(cat, CATEGORY_NAMES[cat] || cat, null);
+      var catBox = el("div", { class: "activity" }, [el("h3", { text: (CATEGORY_NAMES[cat] || cat) + " card" })]);
+      s.appendChild(catBox);
+      textField(catBox, "Name", null, "categories|" + cat, { short: true });
+      textField(catBox, "Intro", "Leave a blank line between paragraphs. **Two stars** around words makes them bold.", E.introKeys[cat], { rows: cat === "Photoshoots" ? 8 : 4 });
+      if (cat === "Photoshoots") textField(catBox, "Photographer line", "Shown on every photoshoot.", "byoPhotographer", { short: true });
+      var catPhotos = el("div", { class: "photos" });
+      photoField(catPhotos, "Card photo", "photo|cat|" + cat, { emptyText: "Uses the first activity's photo" });
+      catBox.appendChild(el("div", { class: "field" }, [el("div", { class: "field-head" }, [el("span", { class: "field-label", text: "Photo" })]), catPhotos]));
+
+      E.activities.filter(function (a) { return a.category === cat; }).forEach(function (a) {
+        var name = S.values["text|en|activities|" + a.id] || a.id;
+        var box = el("div", { class: "activity", id: "act-" + a.id }, [el("h3", {}, [name, el("button", { class: "linkbtn", type: "button", text: "Show in preview", onclick: function () { showInPreview(a.id, true); } })])]);
+        s.appendChild(box);
+        var o = { activity: a.id };
+        textField(box, "Name", null, "activities|" + a.id, Object.assign({ short: true }, o));
+        textField(box, "Description", null, "descs|" + a.id, Object.assign({ rows: 5 }, o));
+        textField(box, "Includes", "Leave empty to hide.", "includes|" + a.id, o);
+        textField(box, "Not included", "Leave empty to hide.", "notIncluded|" + a.id, o);
+        textField(box, "Group size line", null, "groups|" + a.id, o);
+        var photos = el("div", { class: "photos" });
+        photoField(photos, "Card photo", "photo|act|" + a.id + "|image", { activity: a.id, positionField: "photo|act|" + a.id + "|imagePosition" });
+        if (a.photoshoot) [0, 1, 2, 3].forEach(function (i) {
+          if (("photo|act|" + a.id + "|gallery|" + i) in S.values) photoField(photos, "Gallery " + (i + 1), "photo|act|" + a.id + "|gallery|" + i, o);
+        });
+        box.appendChild(el("div", { class: "field" }, [el("div", { class: "field-head" }, [el("span", { class: "field-label", text: "Photos" }), el("span", { class: "field-hint", text: "Prices, times and group rules are set by Ro." })]), photos]));
+      });
+    });
+
+    var card = section("card", "Rescue horses card", "Shown under the booking form on rides and lessons, and in the message for someone booking on another person's behalf.");
+    textField(card, "Heading", null, "costFundsTitle", { short: true });
+    textField(card, "Text", null, "moneyGoesBody", { rows: 5 });
+    var other = section("other", "Other text", null);
+    textField(other, "Notes box hint", "Shown above the notes box on every booking.", "notesTimeHint");
+
+    S.navItems = navItems;
+  }
+
+  // ─── Status, counts, saving ────────────────────────────────────────────────
+  function renderStatus() {
+    var s = $("status");
+    s.innerHTML = "";
+    if (S.pr) {
+      s.className = "status";
+      s.appendChild(el("span", {}, [el("strong", { text: "Changes are waiting for Ro's approval." }), " They're included below, so you can keep editing. "]));
+      s.appendChild(el("a", { href: S.pr.url, target: "_blank", rel: "noopener", text: "See them" }));
+      s.appendChild(el("button", { class: "linkbtn", type: "button", text: "Throw away waiting changes", onclick: discard }));
+    } else {
+      s.className = "status ok";
+      s.appendChild(el("span", { text: "Everything here matches the live booking page." }));
+    }
+  }
+  function changed() {
+    var n = changedFields();
+    $("changeCount").textContent = n.length ? (n.length === 1 ? "1 change not sent yet" : n.length + " changes not sent yet") : "No changes yet";
+    $("saveBtn").disabled = !n.length;
+    (S.navItems || []).forEach(function (item) {
+      var c = item.section.querySelectorAll(".is-changed").length;
+      item.count.textContent = c;
+      item.count.classList.toggle("hidden", !c);
+    });
+    clearTimeout(S.previewTimer);
+    S.previewTimer = setTimeout(refreshPreview, 700);
+  }
+  function refreshAll() {
+    Object.keys(S.inputs).forEach(function (f) { S.inputs[f].forEach(function (fn) { fn(); }); });
+    changed();
+  }
+
+  function save() {
+    var btn = $("saveBtn");
+    btn.disabled = true;
+    btn.textContent = "Sending…";
+    var content = toContent(S.values);
+    var uploads = [];
+    var stamp = Date.now().toString(36);
+    // Unsaved photos become files in images/uploads/.
+    Object.keys(S.values).forEach(function (f, i) {
+      var v = S.values[f];
+      if (typeof v !== "string" || v.indexOf("data:") !== 0) return;
+      var name = f.split("|").slice(1).join("-").replace(/[^a-z0-9_-]/gi, "-").toLowerCase() + "-" + stamp + ".jpg";
+      uploads.push({ name: name, base64: v.split(",")[1], field: f });
+    });
+    var json = JSON.stringify(content);
+    uploads.forEach(function (u) { json = json.split(S.values[u.field]).join("images/uploads/" + u.name); });
+    request("POST", "/api/save", {
+      content: JSON.parse(json),
+      uploads: uploads.map(function (u) { return { name: u.name, base64: u.base64 }; }),
+      summary: $("summary").value,
+      baseSha: S.baseSha
+    }).then(function (d) {
+      uploads.forEach(function (u) { S.values[u.field] = "images/uploads/" + u.name; });
+      S.baseline = Object.assign({}, S.values);
+      S.baseSha = d.sha;
+      S.pr = d.pr;
+      $("summary").value = "";
+      storage(PREVIEW_KEY, JSON.stringify(toContent(S.values)));
+      renderStatus();
+      refreshAll();
+      toast("Sent to Ro. Nothing changes on the live page until Ro approves it.");
+    }).catch(function (e) {
+      if (e.status === 401) { showLogin("Please log in again. Your changes are still on this page."); return; }
+      toast(e.message, true);
+    }).then(function () {
+      btn.textContent = "Send to Ro for approval";
+      btn.disabled = !changedFields().length;
+    });
+  }
+
+  function discard() {
+    if (!window.confirm("Throw away all the changes waiting for Ro's approval? This can't be undone.")) return;
+    request("POST", "/api/discard").then(function () {
+      toast("Waiting changes thrown away.");
+      return loadDraft();
+    }).catch(function (e) { toast(e.message, true); });
+  }
+
+  // ─── Preview ───────────────────────────────────────────────────────────────
+  var currentPage = "";
+  function refreshPreview() {
+    if (!S.engine) return;
+    storage(PREVIEW_KEY, JSON.stringify(toContent(S.values)));
+    frame.src = "../" + currentPage + "?preview=1&t=" + Date.now();
+  }
+  function showInPreview(activityId, open) {
+    var a = S.engine.activities.filter(function (x) { return x.id === activityId; })[0];
+    var page = a ? a.slug : "";
+    if (open) $("preview").classList.add("open");
+    if (page === currentPage) return;
+    currentPage = page;
+    $("previewPage").value = page;
+    refreshPreview();
+  }
+  function buildPreviewPicker() {
+    var sel = $("previewPage");
+    sel.appendChild(el("option", { value: "", text: "First screen" }));
+    S.engine.activities.forEach(function (a) {
+      sel.appendChild(el("option", { value: a.slug, text: S.values["text|en|activities|" + a.id] || a.id }));
+    });
+    sel.addEventListener("change", function () { currentPage = sel.value; refreshPreview(); });
+    $("refreshPreview").addEventListener("click", refreshPreview);
+    $("openPreview").addEventListener("click", function () { $("preview").classList.add("open"); });
+    $("closePreview").addEventListener("click", function () { $("preview").classList.remove("open"); });
+  }
+
+  // ─── Start up ──────────────────────────────────────────────────────────────
+  function showLogin(message) {
+    S.token = null;
+    storage(TOKEN_KEY, null);
+    $("loadingScreen").classList.add("hidden");
+    $("app").classList.add("hidden");
+    $("loginScreen").classList.remove("hidden");
+    $("loginError").textContent = message || "";
+    $("password").focus();
+  }
+  function loadDraft() {
+    return request("GET", "/api/draft").then(function (d) {
+      S.editor = d.editor;
+      S.pr = d.pr;
+      S.baseSha = d.sha;
+      S.baseline = flatten(d.content || {}, Object.assign({}, S.defaults));
+      var first = !S.built;
+      S.values = Object.assign({}, S.baseline);
+      storage(PREVIEW_KEY, JSON.stringify(toContent(S.values)));
+      $("whoName").textContent = "Logged in as " + S.editor;
+      $("loadingScreen").classList.add("hidden");
+      $("loginScreen").classList.add("hidden");
+      $("app").classList.remove("hidden");
+      if (first) { buildEditor(); buildPreviewPicker(); S.built = true; }
+      renderStatus();
+      refreshAll();
+      autosizers.forEach(autosize);
+      refreshPreview();
+    });
+  }
+  function start() {
+    S.api = apiBase();
+    if (!S.api) {
+      $("loadingScreen").textContent = "The admin page isn't switched on yet. Ro needs to finish setting it up (admin-worker/README.md).";
+      return;
+    }
+    S.token = storage(TOKEN_KEY);
+    if (!S.token) { showLogin(); return; }
+    loadDraft().catch(function (e) {
+      if (e.status === 401) showLogin();
+      else $("loadingScreen").textContent = e.message;
+    });
+  }
+
+  $("loginForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    $("loginError").textContent = "";
+    request("POST", "/api/login", { password: $("password").value }).then(function (d) {
+      S.token = d.token;
+      storage(TOKEN_KEY, d.token);
+      $("password").value = "";
+      var keep = S.built ? Object.assign({}, S.values) : null;
+      return loadDraft().then(function () {
+        // Logged out mid-edit: put their unsent edits back.
+        if (keep) { S.values = keep; refreshAll(); }
+      });
+    }).catch(function (e) { $("loginError").textContent = e.message; });
+  });
+  $("logout").addEventListener("click", function () {
+    if (changedFields().length && !window.confirm("You have changes you haven't sent. Log out anyway?")) return;
+    showLogin();
+  });
+  $("saveBtn").addEventListener("click", save);
+  window.addEventListener("beforeunload", function (ev) {
+    if (S.built && changedFields().length) { ev.preventDefault(); ev.returnValue = ""; }
+  });
+
+  // The engine itself says what can be edited and what the defaults are.
+  storage(PREVIEW_KEY, null);
+  frame.addEventListener("load", function onFirstLoad() {
+    frame.removeEventListener("load", onFirstLoad);
+    var engine = null;
+    try { engine = frame.contentWindow.SC_ENGINE; } catch (e) {}
+    if (!engine) { $("loadingScreen").textContent = "The booking page didn't load. Please refresh."; return; }
+    S.engine = engine;
+    S.defaults = flatten(engine.defaults, {});
+    // Empty includes, not-included and group lines can be filled in too.
+    engine.langs.forEach(function (lang) {
+      ["activities", "descs", "includes", "notIncluded", "groups"].forEach(function (m) {
+        engine.activities.forEach(function (a) { var f = "text|" + lang + "|" + m + "|" + a.id; if (!(f in S.defaults)) S.defaults[f] = ""; });
+      });
+      engine.categories.forEach(function (c) { var f = "text|" + lang + "|categories|" + c; if (!(f in S.defaults)) S.defaults[f] = c; });
+    });
+    engine.activities.forEach(function (a) {
+      var f = "photo|act|" + a.id + "|imagePosition";
+      if (!(f in S.defaults)) S.defaults[f] = "center";
+    });
+    engine.categories.forEach(function (c) { var f = "photo|cat|" + c; if (!(f in S.defaults)) S.defaults[f] = ""; });
+    start();
+  });
+  frame.src = "../?preview=1";
+})();
+</script>
+</body>
+</html>

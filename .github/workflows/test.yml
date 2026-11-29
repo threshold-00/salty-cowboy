@@ -32,3 +32,11 @@ jobs:
       - name: Run jsdom render smoke test
         working-directory: tests
         run: node smoke.js
+
+      - name: Check content.js from the admin page
+        working-directory: tests
+        run: node content-check.js
+
+      - name: Run admin Worker tests against a fake GitHub
+        working-directory: tests
+        run: node admin-worker.js

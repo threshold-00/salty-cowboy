@@ -28,6 +28,13 @@
     }
     #loading .lbl { font-style: italic; font-size: 17px; opacity: 0.85; letter-spacing: 0.3px; }
     @keyframes spin { to { transform: rotate(360deg); } }
+    .team-size { margin-top: 18px; }
+    .shoot-input { margin-top: 10px; }
+    .preview-bar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000;
+      padding: 10px 16px; background: #111; color: #fff;
+      font: 600 13px/1.4 system-ui, sans-serif; text-align: center;
+    }
   </style>
 </head>
 <body>
@@ -36,6 +43,7 @@
     <div class="lbl">Salty Cowboy</div>
   </div>
   <div id="root"></div>
+  <script src="content.js"></script>
 
   <script>/* React 18.3.1 (inlined) */
 /**
@@ -626,6 +634,31 @@ function slotsFor(actObj, duration, dates) {
   return list;
 }
 
+// Photoshoot details (29 Nov 2026 SHOOT-DETAILS, Chloe via Ro): total headcount
+// (models are a subset of it, capped at the activity's team limit), what the
+// shoot is for (required), and for a brand its name (required) and link
+// (optional). All of it goes into Simone's WhatsApp message; none of it is
+// logged, so the booking log schema is unchanged.
+const SHOOT_PURPOSES = [["personal", "purposePersonal"], ["prewedding", "purposePrewedding"], ["fashion", "purposeFashion"], ["brand", "purposeBrand"], ["other", "purposeOther"]];
+const EMPTY_SHOOT_INFO = { team: null, purpose: null, other: "", brand: "", link: "" };
+function shootInfoComplete(info, numPeople) {
+  if (!info.team || !info.purpose) return false;
+  if (numPeople && parseInt(info.team, 10) < parseInt(numPeople, 10)) return false;
+  if (info.purpose === "other" && !info.other.trim()) return false;
+  if (info.purpose === "brand" && !info.brand.trim()) return false;
+  return true;
+}
+function shootInfoLines(info) {
+  const lines = [];
+  const label = SHOOT_PURPOSES.find(p => p[0] === info.purpose);
+  if (label) lines.push("Shoot for: " + T.en[label[1]] + (info.purpose === "other" && info.other.trim() ? " (" + info.other.trim() + ")" : ""));
+  if (info.purpose === "brand") {
+    if (info.brand.trim()) lines.push("Brand: " + info.brand.trim());
+    lines.push("Website/socials: " + (info.link.trim() || "not given"));
+  }
+  return lines;
+}
+
 // Group size caps are per activity now, so this is built from maxPeople.
 // minPeople sets a floor (Group Clinic: 3), defaulting to 1 for everything else.
 function peopleOptions(actObj) {
@@ -806,6 +839,22 @@ const T = {
     photogQuestion: "Who's taking the photos?",
     photogOwn: "We're bringing our own photographer",
     photogOurs: "Add a Salty Cowboy photographer",
+    // 29 Nov 2026 SHOOT-DETAILS (Chloe via Ro): headcount, purpose and brand.
+    teamSize: "People coming in total, including models",
+    teamSizeHint: "Models, photographers, stylists and anyone else on the shoot.",
+    shootPurposeQ: "What's the shoot for?",
+    purposePersonal: "Personal",
+    purposePrewedding: "Pre-wedding or couple",
+    purposeFashion: "Fashion",
+    purposeBrand: "Brand or business",
+    purposeOther: "Other",
+    purposeOtherPlaceholder: "Tell us a little about the shoot",
+    brandName: "Brand or business name",
+    brandNamePlaceholder: "Name of the brand or business",
+    brandLink: "Website or Instagram (optional)",
+    brandLinkPlaceholder: "e.g. instagram.com/yourbrand",
+    sShootFor: "Shoot for",
+    sTeam: "People in total",
     modelLabel: "Model",
     aboutModels: "About the models",
     modelDetails: "Model details",
@@ -865,7 +914,7 @@ const T = {
       photo_beach: "🎬 Fashion, prewedding or private photoshoot 🎬 Your model horse is beautifully groomed, and staff to help and assist you with the horse. All photoshoots are static. No riding except in Walk to the beach, for the Beach Shoot only, and you can wear a suitable dress. Shooting time starts when we leave the stables and ends when we are back at the stables. It is only a 900-meter walk to the beach, along the way there are beautiful ricefields and opportunities to take pictures as well. 1 horse per model. Please inform us about the purpose and wishes for your shoot; for example, what kind of clothing will you be wearing? Big dress? No swimwear or bikini allowed 🤠",
       photo_stable: "All photoshoots are static. No riding except in Walk to the beach, for the Beach Shoot only, and you can wear a suitable dress. Shoot in our stable with the horses in the background. The horses stay in their stables; private horses are not available for pictures.",
       photo_paddock: "All photoshoots are static. No riding except in Walk to the beach, for the Beach Shoot only, and you can wear a suitable dress. Green and lush, with a view of horses in the paddock and the cottages in the background. You can also shoot outside the paddock in designated areas with beautiful backdrops. Entering the paddocks and touching the horses is not permitted.",
-      photo_cottages: "All photoshoots are static. No riding except in Walk to the beach, for the Beach Shoot only, and you can wear a suitable dress. Rustic wooden cottage interior for fashion, pre-wedding or personal shoots. Priced by availability of cottage, or you can choose our designated photoshoot cottage (with no pool). Location only, no horses included. Photos are taken inside the cottage or the private garden. Entering the paddocks and touching the horses is not permitted.",
+      photo_cottages: "Rustic wooden cottage interior for fashion, pre-wedding or personal shoots. Priced by availability of cottage, or you can choose our designated photoshoot cottage (with no pool). Location only, no horses included. Photos are taken inside the cottage or the private garden. Entering the paddocks and touching the horses is not permitted.",
       whisper: "A 3-day, 10-hour course spread over Monday, Tuesday and Thursday. Two 3.5-hour sessions to build the basics, then a 3-hour session to bring it together. Includes 2 hours of grooming or choice of another related activity, starting 8:30am on Monday and Tuesday and 9:00am on Thursday, finishing at midday. Open to all levels, no experience needed. This course is for two people, so bring your friend!",
       joinup: "An introduction to natural horsemanship. Learn to 'join up' a horse so it chooses to stay with you. Hands-on, no riding.",
       masterclass: "Learn the finer art of grooming, with tips for Bali's damp, hot climate, from the stable manager, plus Q&A.",
@@ -1022,6 +1071,21 @@ const T = {
     photogQuestion: "Siapa yang mengambil foto?",
     photogOwn: "Kami membawa fotografer sendiri",
     photogOurs: "Tambahkan fotografer Salty Cowboy",
+    teamSize: "Jumlah orang yang datang, termasuk model",
+    teamSizeHint: "Model, fotografer, penata gaya, dan siapa pun yang ikut dalam sesi foto.",
+    shootPurposeQ: "Untuk apa sesi foto ini?",
+    purposePersonal: "Pribadi",
+    purposePrewedding: "Prewedding atau pasangan",
+    purposeFashion: "Fashion",
+    purposeBrand: "Brand atau bisnis",
+    purposeOther: "Lainnya",
+    purposeOtherPlaceholder: "Ceritakan sedikit tentang sesi foto Anda",
+    brandName: "Nama brand atau bisnis",
+    brandNamePlaceholder: "Nama brand atau bisnis",
+    brandLink: "Website atau Instagram (opsional)",
+    brandLinkPlaceholder: "mis. instagram.com/brandanda",
+    sShootFor: "Untuk",
+    sTeam: "Total orang",
     modelLabel: "Model",
     aboutModels: "Tentang model",
     modelDetails: "Detail model",
@@ -1081,7 +1145,7 @@ const T = {
       photo_beach: "Sesi foto fashion, pre-wedding, atau pribadi. Kuda model Anda dirawat dengan rapi, dengan staf yang membantu dan mendampingi Anda. Semua sesi foto bersifat statis. Tidak berkuda, kecuali saat berjalan ke pantai, khusus untuk Sesi Foto Pantai, dan Anda boleh memakai gaun yang sesuai. Sesi dimulai saat kami meninggalkan kandang dan berakhir saat kembali: hanya perjalanan 900m menuju pantai, dengan sawah yang indah dan kesempatan foto tambahan di sepanjang jalan. 1 kuda per model. Mohon beri tahu kami tujuan pemotretan dan apa yang akan Anda kenakan, misalnya gaun besar, agar kami dapat mempersiapkan. Demi menghormati budaya setempat, mohon tidak ada pemotretan berpakaian renang atau bikini.",
       photo_stable: "Semua sesi foto bersifat statis. Tidak berkuda, kecuali saat berjalan ke pantai, khusus untuk Sesi Foto Pantai, dan Anda boleh memakai gaun yang sesuai. Pemotretan di kandang kami dengan kuda-kuda di latar belakang. Kuda tetap berada di kandangnya; kuda pribadi tidak tersedia untuk difoto.",
       photo_paddock: "Semua sesi foto bersifat statis. Tidak berkuda, kecuali saat berjalan ke pantai, khusus untuk Sesi Foto Pantai, dan Anda boleh memakai gaun yang sesuai. Hijau dan rimbun, dengan pemandangan kuda di padang dan cottage di latar belakang. Anda juga dapat memotret di luar padang di area yang ditentukan dengan latar yang indah. Dilarang memasuki padang dan menyentuh kuda.",
-      photo_cottages: "Semua sesi foto bersifat statis. Tidak berkuda, kecuali saat berjalan ke pantai, khusus untuk Sesi Foto Pantai, dan Anda boleh memakai gaun yang sesuai. Interior cottage kayu rustic untuk fashion, prewedding, atau pemotretan pribadi. Harga tergantung ketersediaan cottage, atau Anda dapat memilih cottage pemotretan khusus kami (tanpa kolam renang). Hanya lokasi, tanpa kuda. Foto diambil di dalam cottage atau di taman pribadi. Dilarang memasuki padang dan menyentuh kuda.",
+      photo_cottages: "Interior cottage kayu rustic untuk fashion, prewedding, atau pemotretan pribadi. Harga tergantung ketersediaan cottage, atau Anda dapat memilih cottage pemotretan khusus kami (tanpa kolam renang). Hanya lokasi, tanpa kuda. Foto diambil di dalam cottage atau di taman pribadi. Dilarang memasuki padang dan menyentuh kuda.",
       whisper: "Kursus 3 hari, 10 jam, berlangsung pada Senin, Selasa, dan Kamis. Dua sesi 3,5 jam untuk membangun dasar-dasarnya, lalu satu sesi 3 jam untuk menyatukan semuanya. Termasuk 2 jam grooming atau pilihan aktivitas terkait lainnya, dimulai pukul 08.30 pada Senin dan Selasa, dan 09.00 pada Kamis, selesai pukul 12.00. Terbuka untuk semua level, tidak perlu pengalaman. Kursus ini untuk dua orang, jadi ajak teman Anda!",
       joinup: "Pengantar natural horsemanship. Belajar 'join up' agar kuda memilih untuk tetap bersama Anda. Praktik langsung, tanpa berkuda.",
       masterclass: "Pelajari seni grooming yang lebih halus, dengan tips untuk iklim Bali yang lembap dan panas, dari manajer kandang, plus tanya jawab.",
@@ -1238,6 +1302,21 @@ const T = {
     photogQuestion: "Кто будет фотографировать?",
     photogOwn: "У нас свой фотограф",
     photogOurs: "Добавить фотографа Salty Cowboy",
+    teamSize: "Сколько всего человек придёт, включая моделей",
+    teamSizeHint: "Модели, фотографы, стилисты и все, кто участвует в съёмке.",
+    shootPurposeQ: "Для чего съёмка?",
+    purposePersonal: "Личная",
+    purposePrewedding: "Love story или предсвадебная",
+    purposeFashion: "Fashion",
+    purposeBrand: "Бренд или бизнес",
+    purposeOther: "Другое",
+    purposeOtherPlaceholder: "Расскажите немного о съёмке",
+    brandName: "Название бренда или бизнеса",
+    brandNamePlaceholder: "Название бренда или бизнеса",
+    brandLink: "Сайт или Instagram (необязательно)",
+    brandLinkPlaceholder: "например, instagram.com/yourbrand",
+    sShootFor: "Цель съёмки",
+    sTeam: "Всего человек",
     modelLabel: "Модель",
     aboutModels: "О моделях",
     modelDetails: "Данные модели",
@@ -1297,7 +1376,7 @@ const T = {
       photo_beach: "Фэшн, свадебная или частная фотосессия. Ваша лошадь-модель ухожена, персонал поможет вам и будет рядом. Все фотосессии статичные. Без верховой езды, кроме прогулки к пляжу, только на фотосессии на пляже, и можно надеть подходящее платье. Съёмка начинается, когда мы выходим из конюшни, и заканчивается по возвращении: это всего 900 м до пляжа, с красивыми рисовыми полями и дополнительными возможностями для фото по пути. 1 лошадь на модель. Пожалуйста, расскажите нам о цели съёмки и что вы будете надевать, например, пышное платье, чтобы мы могли подготовиться. Из уважения к местной культуре просим не снимать в купальниках или бикини.",
       photo_stable: "Все фотосессии статичные. Без верховой езды, кроме прогулки к пляжу, только на фотосессии на пляже, и можно надеть подходящее платье. Съёмка в нашей конюшне с лошадьми на фоне. Лошади остаются в своих стойлах; частные лошади для съёмки недоступны.",
       photo_paddock: "Все фотосессии статичные. Без верховой езды, кроме прогулки к пляжу, только на фотосессии на пляже, и можно надеть подходящее платье. Зелёный, живописный вид на лошадь в загоне с коттеджами на фоне. Можно снимать и за пределами загона в специально отведённых местах с красивыми видами. Заходить в загоны и трогать лошадей нельзя.",
-      photo_cottages: "Все фотосессии статичные. Без верховой езды, кроме прогулки к пляжу, только на фотосессии на пляже, и можно надеть подходящее платье. Интерьер рустикального деревянного коттеджа для fashion, love story или личных съёмок. Цена зависит от наличия коттеджа, либо вы можете выбрать наш специальный коттедж для съёмок (без бассейна). Только локация, без лошадей. Съёмка проходит внутри коттеджа или в приватном саду. Заходить в загоны и трогать лошадей нельзя.",
+      photo_cottages: "Интерьер рустикального деревянного коттеджа для fashion, love story или личных съёмок. Цена зависит от наличия коттеджа, либо вы можете выбрать наш специальный коттедж для съёмок (без бассейна). Только локация, без лошадей. Съёмка проходит внутри коттеджа или в приватном саду. Заходить в загоны и трогать лошадей нельзя.",
       whisper: "Трёхдневный курс на 10 часов, проходит в понедельник, вторник и четверг. Два занятия по 3,5 часа для освоения основ, затем занятие на 3 часа, чтобы собрать всё воедино. Включает 2 часа грумминга или другой связанной активности на выбор, начало в 8:30 в понедельник и вторник и в 9:00 в четверг, окончание в 12:00. Подходит для любого уровня, опыт не требуется. Курс рассчитан на двоих, так что берите с собой друга!",
       joinup: "Введение в natural horsemanship. Научитесь делать join up, чтобы лошадь сама выбирала оставаться с вами. Практика, без верховой езды.",
       masterclass: "Освойте тонкое искусство груминга с советами для влажного и жаркого климата Бали, от менеджера конюшни, плюс вопросы и ответы.",
@@ -1305,6 +1384,134 @@ const T = {
     }
   }
 };
+
+// ─── EDITABLE CONTENT (29 Nov 2026 ADMIN-EDITOR) ─────────────────────────────
+// Simone and Chloe change photos and text at /admin/. What they save lands in
+// content.js, on the content-draft branch, as overrides on top of the defaults
+// in T and ACTIVITIES above, and reaches customers only when Ro merges the
+// draft pull request. content.js holds only what differs from these defaults,
+// and anything it names WINS over the copy in this file: check it before
+// changing one of these keys here. Prices, time slots and rules are not
+// editable there on purpose.
+//
+// CONTENT_API is the admin Worker (admin-worker/). Empty means no Worker yet:
+// the admin page cannot log in and ?preview=draft shows the live content.
+const CONTENT_API = "";
+const EDITABLE_TEXT_KEYS = ["heroTitle1", "heroTitle2", "heroSub", "introRides", "introPhotoshoots", "introLessons", "introLessonsGround", "byoPhotographer", "notesTimeHint", "costFundsTitle", "moneyGoesBody"];
+const EDITABLE_TEXT_MAPS = ["categories", "activities", "descs", "includes", "notIncluded", "groups"];
+// ?preview=1 is the admin page's own live preview (reads localStorage);
+// ?preview=draft is the link in the pull request (reads the draft branch).
+const SC_PREVIEW = (() => {
+  try {
+    const p = new URLSearchParams(window.location.search).get("preview");
+    return p === "1" || p === "draft" ? p : null;
+  } catch (e) { return null; }
+})();
+const SC_IMAGE_RE = /^images\/[a-z0-9_\/-]+\.(jpe?g|png|webp|avif)$/i;
+const SC_POSITION_RE = /^(left|center|right)( \d{1,3}%)?$/;
+function contentImage(src) {
+  if (typeof src !== "string") return null;
+  if (SC_IMAGE_RE.test(src) && src.indexOf("..") === -1) {
+    // A photo uploaded since the last merge exists only on the draft branch.
+    if (SC_PREVIEW && CONTENT_API && src.indexOf("images/uploads/") === 0) {
+      return CONTENT_API + "/api/draft-file?path=" + encodeURIComponent(src);
+    }
+    return src;
+  }
+  // An upload not saved yet, shown only in the admin page's own preview.
+  if (SC_PREVIEW === "1" && /^data:image\/(jpeg|png|webp);base64,[a-z0-9+\/=]+$/i.test(src)) return src;
+  return null;
+}
+function contentText(v) {
+  return typeof v === "string" && v.length <= 5000 ? v : null;
+}
+// Copies the editable parts of T and ACTIVITIES, for the admin page.
+function snapshotEditable() {
+  const text = {};
+  for (const lang of Object.keys(T)) {
+    text[lang] = {};
+    for (const k of EDITABLE_TEXT_KEYS) text[lang][k] = T[lang][k] || "";
+    for (const m of EDITABLE_TEXT_MAPS) text[lang][m] = { ...(T[lang][m] || {}) };
+  }
+  const activities = {};
+  for (const a of ALL_ACTIVITIES) {
+    activities[a.id] = { image: a.image || null, imagePosition: a.imagePosition || "center", gallery: a.gallery ? a.gallery.slice() : null };
+  }
+  const categories = {};
+  for (const c of ACTIVITIES) categories[c.category] = c.categoryImage || null;
+  return { text, photos: { activities, categories } };
+}
+function applyContentOverrides(c) {
+  if (!c || typeof c !== "object") return;
+  try {
+    const text = c.text && typeof c.text === "object" ? c.text : {};
+    for (const lang of Object.keys(T)) {
+      const o = text[lang];
+      if (!o || typeof o !== "object") continue;
+      for (const k of EDITABLE_TEXT_KEYS) {
+        const v = contentText(o[k]);
+        if (v !== null) T[lang][k] = v;
+      }
+      for (const m of EDITABLE_TEXT_MAPS) {
+        if (!o[m] || typeof o[m] !== "object") continue;
+        if (!T[lang][m]) T[lang][m] = {};
+        for (const id of Object.keys(o[m])) {
+          const known = m === "categories" ? ACTIVITIES.some(cat => cat.category === id) : ALL_ACTIVITIES.some(a => a.id === id);
+          const v = contentText(o[m][id]);
+          if (known && v !== null) T[lang][m][id] = v;
+        }
+      }
+    }
+    const photos = c.photos && typeof c.photos === "object" ? c.photos : {};
+    const acts = photos.activities && typeof photos.activities === "object" ? photos.activities : {};
+    for (const a of ALL_ACTIVITIES) {
+      const p = acts[a.id];
+      if (!p || typeof p !== "object") continue;
+      const img = contentImage(p.image);
+      if (img) a.image = img;
+      if (typeof p.imagePosition === "string" && SC_POSITION_RE.test(p.imagePosition)) a.imagePosition = p.imagePosition;
+      if (a.gallery && Array.isArray(p.gallery)) {
+        a.gallery = a.gallery.map((g, i) => contentImage(p.gallery[i]) || g);
+      }
+    }
+    const cats = photos.categories && typeof photos.categories === "object" ? photos.categories : {};
+    for (const cat of ACTIVITIES) {
+      const img = contentImage(cats[cat.category]);
+      if (img) cat.categoryImage = img;
+    }
+  } catch (e) {
+    console.warn("[content] skipped:", e && e.message);
+  }
+}
+if (SC_PREVIEW === "1") {
+  window.SC_ENGINE = {
+    api: CONTENT_API,
+    defaults: snapshotEditable(),
+    activities: ALL_ACTIVITIES.map(a => ({ id: a.id, category: categoryForActivityId(a.id), photoshoot: !!a.photoshoot, slug: ACTIVITY_SLUGS[a.id] })),
+    categories: ACTIVITIES.map(c => c.category),
+    // Same choice as the category card's intro in the App below.
+    introKeys: { Rides: "introRides", Photoshoots: "introPhotoshoots", Lessons: DRESSAGE_LISTED ? "introLessons" : "introLessonsGround" },
+    langs: Object.keys(T),
+    textKeys: EDITABLE_TEXT_KEYS,
+    textMaps: EDITABLE_TEXT_MAPS
+  };
+  let previewContent = null;
+  try { previewContent = JSON.parse(localStorage.getItem("sc_preview_content") || "null"); } catch (e) {}
+  applyContentOverrides(previewContent);
+} else if (!SC_PREVIEW) {
+  applyContentOverrides(window.SC_CONTENT);
+}
+// ?preview=draft loads the draft before the first render, at the bottom of the file.
+function loadDraftContent() {
+  if (!CONTENT_API) return Promise.resolve();
+  const ctl = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = setTimeout(() => ctl && ctl.abort(), 6000);
+  return fetch(CONTENT_API + "/api/draft-public", ctl ? { signal: ctl.signal } : undefined)
+    .then(r => r.ok ? r.json() : null)
+    .then(d => { if (d && d.content) applyContentOverrides(d.content); })
+    .catch(() => {})
+    .then(() => clearTimeout(timer));
+}
 
 // Weight / experience option values are stored as canonical English keys so the
 // matching logic never depends on the chosen language.
@@ -1352,7 +1559,7 @@ const SESSION_ID = newRef() + "-" + Date.now().toString(36);
 // leave the customer looking at a dead screen with no copy fallback. Logging
 // must never be able to cost a booking.
 function logEvent(type, build) {
-  if (!LOG_ENDPOINT) return;
+  if (!LOG_ENDPOINT || SC_PREVIEW) return;
   try {
     const row = build();
     row.type = type;
@@ -2880,7 +3087,8 @@ function buildWhatsAppMessage({
   photographerAddon,
   bookingForOther,
   grooming,
-  totalPriceStr
+  totalPriceStr,
+  shootInfo
 }) {
   const lines = [];
   lines.push("🐴 *New Salty Cowboy booking request*");
@@ -2904,7 +3112,13 @@ function buildWhatsAppMessage({
       lines.push("Date & time: " + formattedDates[0] + (selectedTime ? " · " + selectedTime : ""));
     }
   }
-  lines.push("Group size: " + numPeople);
+  if (actObj && actObj.photoshoot && shootInfo) {
+    lines.push("Models: " + numPeople);
+    if (shootInfo.team) lines.push("People coming in total: " + shootInfo.team);
+    shootInfoLines(shootInfo).forEach(l => lines.push(l));
+  } else {
+    lines.push("Group size: " + numPeople);
+  }
   if (bookingForOther) lines.push(showWeight
     ? "Booking on behalf of another rider. 70kg weight limit shown to the person booking."
     : "Booking on behalf of someone else. Arrival and cost info shown to the person booking.");
@@ -3022,6 +3236,11 @@ function buildRiderInfoMessage({ t, actObj, formattedDates, selectedTime, showWe
   return lines.join("\n");
 }
 function openWhatsApp(message) {
+  if (SC_PREVIEW) {
+    // A preview is for checking photos and text, never for real bookings.
+    window.alert("Preview only. On the live site this opens WhatsApp with the booking.");
+    return;
+  }
   const url = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(message);
   window.open(url, "_blank");
 }
@@ -3104,6 +3323,7 @@ function App() {
   // null = not chosen yet, false = bringing their own, true = Salty Cowboy photographer.
   // A photoshoot cannot be sent until one is picked (Simone, 8 Nov 2026).
   const [photographerAddon, setPhotographerAddon] = useState(null);
+  const [shootInfo, setShootInfo] = useState(EMPTY_SHOOT_INFO);
   const [bookingForOther, setBookingForOther] = useState(false);
 
   // Jump from a weight warning through to the off-saddle activities. Mirrors the
@@ -3114,6 +3334,7 @@ function App() {
     setDuration(null);
     setNumPeople(null);
     setPhotographerAddon(null);
+    setShootInfo(EMPTY_SHOOT_INFO);
     setBookingForOther(false);
     setGrooming(null);
     setSelectedDates([]);
@@ -3259,6 +3480,8 @@ function App() {
       experience: ""
     })));
     setNumPeople(String(count));
+    // Models are part of the total, so a total below the new model count is cleared.
+    setShootInfo(prev => prev.team && parseInt(prev.team, 10) < count ? { ...prev, team: null } : prev);
   }
   function updateRider(idx, field, val) {
     setRiders(prev => prev.map((r, i) => i === idx ? {
@@ -3283,6 +3506,7 @@ function App() {
     setSelectedTime(null);
     setNotes("");
     setPhotographerAddon(null);
+    setShootInfo(EMPTY_SHOOT_INFO);
     setBookingForOther(false);
     setGrooming(null);
     setSentMessage("");
@@ -3310,7 +3534,7 @@ function App() {
     return r.name.trim() && ageOk && (!showWeight || r.weight) && (isPhotoshoot || r.experience) && minorOk;
   });
   const ridersComplete = ridersFilled && !anyOverMax && !anyUnderMinAge;
-  const detailsComplete = !!duration && !!numPeople && (!needsGrooming || !!grooming) && ridersComplete && (!isPhotoshoot || photographerAddon !== null);
+  const detailsComplete = !!duration && !!numPeople && (!needsGrooming || !!grooming) && ridersComplete && (!isPhotoshoot || photographerAddon !== null) && (!isPhotoshoot || shootInfoComplete(shootInfo, numPeople));
   const daysInMonth = getDaysInMonth(calYear, calMonth);
   const firstDay = getFirstDay(calYear, calMonth);
   // Can't page back past the current month either, so the "‹" nav can't be
@@ -3420,6 +3644,7 @@ function App() {
   const section1Summary = [duration, formattedDates.join(" · "), selectedTime].filter(Boolean).join(" · ");
   const section2Summary = [
     numPeople ? numPeople + " " + (isPhotoshoot ? (numPeople === "1" ? t.model : t.models) : (numPeople === "1" ? t.person : t.people)) : "",
+    isPhotoshoot && shootInfo.team ? t.sTeam + ": " + shootInfo.team : "",
     needsGrooming && grooming ? (grooming === "wet" ? t.gWet : t.gDry) : ""
   ].filter(Boolean).join(" · ");
   const section2Collapsed = section2Override !== null ? section2Override : (!section1Complete || detailsComplete);
@@ -3580,7 +3805,8 @@ function App() {
       photographerAddon: isPhotoshoot ? photographerAddon === true : false,
       bookingForOther: canBookForOther ? bookingForOther : false,
       grooming: needsGrooming ? grooming : null,
-      totalPriceStr
+      totalPriceStr,
+      shootInfo: isPhotoshoot ? shootInfo : null
     });
     setSending(true);
     const ref = newRef();
@@ -3747,6 +3973,7 @@ function App() {
       // reset on this path. Every other activity-change path already cleared it.
       setRiders([]);
       setPhotographerAddon(null);
+      setShootInfo(EMPTY_SHOOT_INFO);
       setBookingForOther(false);
       setGrooming(null);
       setSelectedDates([]);
@@ -3764,6 +3991,7 @@ function App() {
       setNumPeople(null);
       setRiders([]);
       setPhotographerAddon(null);
+      setShootInfo(EMPTY_SHOOT_INFO);
       setBookingForOther(false);
       setGrooming(null);
       setSelectedDates([]);
@@ -3808,6 +4036,7 @@ function App() {
       setNumPeople(null);
       setRiders([]);
       setPhotographerAddon(null);
+      setShootInfo(EMPTY_SHOOT_INFO);
       setBookingForOther(false);
       setGrooming(null);
       // Clearing these here (not just duration/numPeople) matters: without
@@ -4123,7 +4352,25 @@ function App() {
     style: {
       margin: 0
     }
-  }, t.oneHorsePerModel)), riders.length > 1 && /*#__PURE__*/React.createElement("div", {
+  }, t.oneHorsePerModel), isPhotoshoot && numPeople && /*#__PURE__*/React.createElement("div", {
+    className: "team-size"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "act-category"
+  }, t.teamSize), /*#__PURE__*/React.createElement("div", {
+    className: "field-hint",
+    style: {
+      margin: "0 0 8px"
+    }
+  }, t.teamSizeHint), /*#__PURE__*/React.createElement("div", {
+    className: "pill-row",
+    style: {
+      marginBottom: 0
+    }
+  }, peopleOptions(actObj).filter(n => parseInt(n, 10) >= parseInt(numPeople, 10)).map(n => /*#__PURE__*/React.createElement("button", {
+    key: n,
+    className: "pill " + (shootInfo.team === n ? "selected" : ""),
+    onClick: () => setShootInfo(prev => ({ ...prev, team: n }))
+  }, n))))), riders.length > 1 && /*#__PURE__*/React.createElement("div", {
     className: "act-category",
     style: {
       display: section2Collapsed ? "none" : undefined
@@ -4245,6 +4492,51 @@ function App() {
   }, "📋"), /*#__PURE__*/React.createElement("div", {
     className: "ww-body"
   }, t.riderInfoReopenNote)))), isPhotoshoot && riders.length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "addon-group shoot-purpose",
+    style: {
+      display: section2Collapsed ? "none" : undefined
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "addon-title"
+  }, t.shootPurposeQ), SHOOT_PURPOSES.map(([key, labelKey]) => /*#__PURE__*/React.createElement("div", {
+    key: key,
+    className: "perm-row addon-row",
+    onClick: () => setShootInfo(prev => ({ ...prev, purpose: key }))
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "perm-box " + (shootInfo.purpose === key ? "checked" : "")
+  }, shootInfo.purpose === key ? "✓" : ""), /*#__PURE__*/React.createElement("div", {
+    className: "perm-text"
+  }, t[labelKey]))), shootInfo.purpose === "other" && /*#__PURE__*/React.createElement("input", {
+    className: "text-input shoot-input",
+    type: "text",
+    value: shootInfo.other,
+    placeholder: t.purposeOtherPlaceholder,
+    "aria-label": t.purposeOther,
+    onChange: e => { const v = e.target.value; setShootInfo(prev => ({ ...prev, other: v })); }
+  }), shootInfo.purpose === "brand" && /*#__PURE__*/React.createElement("div", {
+    className: "shoot-input"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "field-label"
+  }, t.brandName), /*#__PURE__*/React.createElement("input", {
+    className: "text-input",
+    type: "text",
+    value: shootInfo.brand,
+    placeholder: t.brandNamePlaceholder,
+    onChange: e => { const v = e.target.value; setShootInfo(prev => ({ ...prev, brand: v })); }
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "field-label",
+    style: {
+      marginTop: 10
+    }
+  }, t.brandLink), /*#__PURE__*/React.createElement("input", {
+    className: "text-input",
+    type: "text",
+    inputMode: "url",
+    autoCapitalize: "none",
+    value: shootInfo.link,
+    placeholder: t.brandLinkPlaceholder,
+    onChange: e => { const v = e.target.value; setShootInfo(prev => ({ ...prev, link: v })); }
+  }))), isPhotoshoot && riders.length > 0 && /*#__PURE__*/React.createElement("div", {
     className: "addon-group",
     style: {
       display: section2Collapsed ? "none" : undefined
@@ -4307,7 +4599,19 @@ function App() {
     className: "sum-key"
   }, t.sAddon), /*#__PURE__*/React.createElement("span", {
     className: "sum-val"
-  }, t.photographerShort + " (" + durationHrLabel(duration) + ")")), /*#__PURE__*/React.createElement("div", {
+  }, t.photographerShort + " (" + durationHrLabel(duration) + ")")), isPhotoshoot && shootInfo.purpose && /*#__PURE__*/React.createElement("div", {
+    className: "sum-row"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "sum-key"
+  }, t.sShootFor), /*#__PURE__*/React.createElement("span", {
+    className: "sum-val"
+  }, (t[(SHOOT_PURPOSES.find(p => p[0] === shootInfo.purpose) || [])[1]] || "") + (shootInfo.purpose === "brand" && shootInfo.brand.trim() ? ": " + shootInfo.brand.trim() : shootInfo.purpose === "other" && shootInfo.other.trim() ? ": " + shootInfo.other.trim() : ""))), isPhotoshoot && shootInfo.team && /*#__PURE__*/React.createElement("div", {
+    className: "sum-row"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "sum-key"
+  }, t.sTeam), /*#__PURE__*/React.createElement("span", {
+    className: "sum-val"
+  }, shootInfo.team)), /*#__PURE__*/React.createElement("div", {
     className: "sum-row"
   }, /*#__PURE__*/React.createElement("span", {
     className: "sum-key"
@@ -4426,7 +4730,19 @@ function App() {
     className: "sum-key"
   }, t.sAddon), /*#__PURE__*/React.createElement("span", {
     className: "sum-val"
-  }, t.photographerShort + " (" + durationHrLabel(duration) + ")")), /*#__PURE__*/React.createElement("div", {
+  }, t.photographerShort + " (" + durationHrLabel(duration) + ")")), isPhotoshoot && shootInfo.purpose && /*#__PURE__*/React.createElement("div", {
+    className: "sum-row"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "sum-key"
+  }, t.sShootFor), /*#__PURE__*/React.createElement("span", {
+    className: "sum-val"
+  }, (t[(SHOOT_PURPOSES.find(p => p[0] === shootInfo.purpose) || [])[1]] || "") + (shootInfo.purpose === "brand" && shootInfo.brand.trim() ? ": " + shootInfo.brand.trim() : shootInfo.purpose === "other" && shootInfo.other.trim() ? ": " + shootInfo.other.trim() : ""))), isPhotoshoot && shootInfo.team && /*#__PURE__*/React.createElement("div", {
+    className: "sum-row"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "sum-key"
+  }, t.sTeam), /*#__PURE__*/React.createElement("span", {
+    className: "sum-val"
+  }, shootInfo.team)), /*#__PURE__*/React.createElement("div", {
     className: "sum-row"
   }, /*#__PURE__*/React.createElement("span", {
     className: "sum-key"
@@ -4474,15 +4790,25 @@ function App() {
   }, t.another)))));
 }
 const root = ReactDOM.createRoot(document.getElementById('root'));
-root.render(/*#__PURE__*/React.createElement(App, null));
-const loadingEl = document.getElementById('loading');
-if (loadingEl) {
-  requestAnimationFrame(() => {
-    loadingEl.style.transition = 'opacity 0.3s';
-    loadingEl.style.opacity = '0';
-    setTimeout(() => loadingEl.remove(), 320);
-  });
+function renderApp() {
+  root.render(/*#__PURE__*/React.createElement(App, null));
+  const loadingEl = document.getElementById('loading');
+  if (loadingEl) {
+    requestAnimationFrame(() => {
+      loadingEl.style.transition = 'opacity 0.3s';
+      loadingEl.style.opacity = '0';
+      setTimeout(() => loadingEl.remove(), 320);
+    });
+  }
+  if (SC_PREVIEW === "draft") {
+    const bar = document.createElement("div");
+    bar.className = "preview-bar";
+    bar.textContent = "Preview of changes waiting for approval. Not live yet.";
+    document.body.appendChild(bar);
+  }
 }
+if (SC_PREVIEW === "draft") loadDraftContent().then(renderApp);
+else renderApp();
   </script>
 </body>
 </html>

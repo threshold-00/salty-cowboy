@@ -249,7 +249,7 @@ has('en groupclinic group desc',   'groupclinic: "Up to 6 people. Flat price per
 // 7 Oct 2026 same-day follow-up: cottages reverted to the client's fuller
 // wording (Ro: cottage card copy must read exactly this), which brings back
 // "Photos are taken inside the cottage" and the paddock/cottages restriction.
-has('cottages description restored to the client\'s fuller wording, including "Photos are taken inside the cottage or the private garden"', 'photo_cottages: "All photoshoots are static. No riding except in Walk to the beach, for the Beach Shoot only, and you can wear a suitable dress. Rustic wooden cottage interior for fashion, pre-wedding or personal shoots. Priced by availability of cottage, or you can choose our designated photoshoot cottage (with no pool). Location only, no horses included. Photos are taken inside the cottage or the private garden. Entering the paddocks and touching the horses is not permitted."');
+has('cottages description restored to the client\'s fuller wording, including "Photos are taken inside the cottage or the private garden"', 'photo_cottages: "Rustic wooden cottage interior for fashion, pre-wedding or personal shoots. Priced by availability of cottage, or you can choose our designated photoshoot cottage (with no pool). Location only, no horses included. Photos are taken inside the cottage or the private garden. Entering the paddocks and touching the horses is not permitted."');
 missing('en stable old description is gone', 'photo_stable: "Rustic Western-style stable backdrop for fashion, pre-wedding or personal shoots. Team assistance included."');
 has('en stable new description: horses in background, private horses unavailable', 'photo_stable: "All photoshoots are static. No riding except in Walk to the beach, for the Beach Shoot only, and you can wear a suitable dress. Shoot in our stable with the horses in the background. The horses stay in their stables; private horses are not available for pictures."');
 missing('no groomed horse text on stable/paddock', 'One groomed horse plus team assistance');
@@ -561,8 +561,8 @@ has('Book button font-weight 500, size now 14px to match the first page\'s Next 
 has('act-check repositioned absolute (was margin-left:auto)', '.act-check {\n  position: absolute;\n  top: 14px;\n  right: 14px;');
 missing('act-check no longer uses margin-left:auto', 'margin-left: auto;\n  width: 20px; height: 20px;\n  border-radius: 50%;\n  background: var(--clay);\n  color: #fff;\n  display: flex; align-items: center; justify-content: center;\n  font-size: 11px;\n  flex-shrink: 0;\n  opacity: 0;\n  transform: scale(0.6);\n  transition: all 0.2s;\n}\n.act-card.selected .act-check');
 has('TODOS #1 (13 Sep 2026): riders is cleared on a category-tab click. It was the only payload field with no reset on this path, and the booking log reads weight counts off it', 'setNumPeople(null);\n      // TODOS #1, fixed 13 Sep 2026');
-has('category tab click also clears selectedDates/selectedTime alongside duration/numPeople, same stale-date fix as the card click and Book button', 'setRiders([]);\n      setPhotographerAddon(null);\n      setBookingForOther(false);\n      setGrooming(null);\n      setSelectedDates([]);\n      setSelectedTime(null);\n      setSending(false);\n    }\n  }, t.categories[cat.category])');
-has('per-card Book button reuses existing state setters, not a new handler', 'className: "act-book-btn",\n    onClick: e => {\n      e.stopPropagation();\n      setActivity(item.id);\n      setDuration(null);\n      setNumPeople(null);\n      setRiders([]);\n      setPhotographerAddon(null);\n      setBookingForOther(false);\n      setGrooming(null);\n      // Clearing these here (not just duration/numPeople) matters: without\n      // it, a date/time picked for a previous activity can still satisfy\n      // section1Complete for the new one (same requiredDates, slot still\n      // valid), so section 1 would land pre-collapsed and section 2 would\n      // auto-open on a booking the user never actually confirmed.\n      setSelectedDates([]);\n      setSelectedTime(null);\n      setSending(false);\n      setScreen("riders");\n    }\n  }, t.bookActivity)');
+has('category tab click also clears selectedDates/selectedTime alongside duration/numPeople, same stale-date fix as the card click and Book button', 'setRiders([]);\n      setPhotographerAddon(null);\n      setShootInfo(EMPTY_SHOOT_INFO);\n      setBookingForOther(false);\n      setGrooming(null);\n      setSelectedDates([]);\n      setSelectedTime(null);\n      setSending(false);\n    }\n  }, t.categories[cat.category])');
+has('per-card Book button reuses existing state setters, not a new handler', 'className: "act-book-btn",\n    onClick: e => {\n      e.stopPropagation();\n      setActivity(item.id);\n      setDuration(null);\n      setNumPeople(null);\n      setRiders([]);\n      setPhotographerAddon(null);\n      setShootInfo(EMPTY_SHOOT_INFO);\n      setBookingForOther(false);\n      setGrooming(null);\n      // Clearing these here (not just duration/numPeople) matters: without\n      // it, a date/time picked for a previous activity can still satisfy\n      // section1Complete for the new one (same requiredDates, slot still\n      // valid), so section 1 would land pre-collapsed and section 2 would\n      // auto-open on a booking the user never actually confirmed.\n      setSelectedDates([]);\n      setSelectedTime(null);\n      setSending(false);\n      setScreen("riders");\n    }\n  }, t.bookActivity)');
 has('en bookActivity label', 'bookActivity: "Book →"');
 has('id bookActivity label', 'bookActivity: "Pesan →"');
 has('ru bookActivity label', 'bookActivity: "Забронировать →"');
@@ -597,7 +597,7 @@ has('duration-to-slot filtering still reads duration + sortedDates, untouched by
 // let a part-past week stay tappable, which dead-ended the booking.
 has('a course day is only offered when its whole week is still bookable, so no tap can dead-end', 'if (isCourse && !courseWeekBookable({ y: calYear, m: calMonth, d: day })) return false;');
 missing('the old same-week lock is gone, along with weekKey, which nothing else used', 'weekKey');
-has('detailsComplete also needs a photographer choice on photoshoots (8 Nov 2026 PHOTOG-CHOICE-REQUIRED)', 'const detailsComplete = !!duration && !!numPeople && (!needsGrooming || !!grooming) && ridersComplete && (!isPhotoshoot || photographerAddon !== null);');
+has('detailsComplete also needs a photographer choice on photoshoots (8 Nov 2026 PHOTOG-CHOICE-REQUIRED)', 'const detailsComplete = !!duration && !!numPeople && (!needsGrooming || !!grooming) && ridersComplete && (!isPhotoshoot || photographerAddon !== null) && (!isPhotoshoot || shootInfoComplete(shootInfo, numPeople));');
 missing('the old marginTop:22 spacer above the calendar is gone (large gap removed)', 'className: "fu",\n    style: {\n      marginTop: 22');
 
 // ─── docs/step2-figma-parity-batch.md, Commit 1: copy and labels ──────────
@@ -674,7 +674,7 @@ has('notes block sits right after TOTAL COST, before Send (diffs #9/#12)', 'tota
 has('Send button sits directly after the notes textarea, before the confirmation notice (diff #17)', 'onChange: e => setNotes(e.target.value)\n  }), React.createElement("button", {\n    className: "cta",\n    style: {\n      marginTop: 0,\n      marginBottom: 22,\n      display: section3Collapsed ? "none" : undefined\n    },\n    disabled: !selectedTime || !detailsComplete || sending,\n    onClick: handleSend\n  }, t.sendBtn), React.createElement("div", {\n    className: "notice"');
 has('confirmation notice now sits after Send, last inside section 3\'s box, display-gated with the rest of it, no decorative emoji (Commit D)', 't.sendBtn), React.createElement("div", {\n    className: "notice",\n    style: {\n      display: section3Collapsed ? "none" : undefined\n    }\n  }, t.notice))');
 missing('notice no longer wraps its text in a decorative-emoji span (Commit D: seedling-equivalent removed)', 'className: "notice"\n  }, /*#__PURE__*/React.createElement("span"');
-has('handleSend / buildWhatsAppMessage payload fields: totalPriceStr from Ro\'s earlier request, photographerTier -> photographerAddon from the 29 Aug 2026 auto-match redesign, bookingForOther added 29 Aug 2026 BOOKING-FOR-OTHER, every other field unchanged', 'const message = buildWhatsAppMessage({\n      actObj,\n      durationLabel: duration,\n      formattedDates,\n      isCourse,\n      selectedTime,\n      numPeople,\n      riders,\n      showWeight,\n      notes,\n      photographerAddon: isPhotoshoot ? photographerAddon === true : false,\n      bookingForOther: canBookForOther ? bookingForOther : false,\n      grooming: needsGrooming ? grooming : null,\n      totalPriceStr\n    });');
+has('handleSend / buildWhatsAppMessage payload fields: totalPriceStr from Ro\'s earlier request, photographerTier -> photographerAddon from the 29 Aug 2026 auto-match redesign, bookingForOther added 29 Aug 2026 BOOKING-FOR-OTHER, every other field unchanged', 'const message = buildWhatsAppMessage({\n      actObj,\n      durationLabel: duration,\n      formattedDates,\n      isCourse,\n      selectedTime,\n      numPeople,\n      riders,\n      showWeight,\n      notes,\n      photographerAddon: isPhotoshoot ? photographerAddon === true : false,\n      bookingForOther: canBookForOther ? bookingForOther : false,\n      grooming: needsGrooming ? grooming : null,\n      totalPriceStr,\n      shootInfo: isPhotoshoot ? shootInfo : null\n    });');
 has('totalPrice / totalPriceStr computation itself untouched, only its rendering moved (diff #9)', 'const totalPrice = unitPrice * mult + photographerPrice;\n  const totalPriceStr = "IDR " + totalPrice.toLocaleString("en-US");');
 
 // ─── docs/step2-styling-parity.md, sub-step 1: weights to Futura 500 ──────
@@ -822,8 +822,8 @@ has('en notice carries the hourglass emoji (Ro asked it be put back), awaiting d
 has('id notice carries the hourglass emoji', 'notice: "⏳ Tanggal dan waktu yang Anda pilih akan dikonfirmasi oleh Salty Cowboy melalui WhatsApp."');
 has('ru notice carries the hourglass emoji', 'notice: "⏳ Выбранные вами дата и время будут подтверждены Salty Cowboy через WhatsApp."');
 has('buildWhatsAppMessage takes formattedDates as a named param, not a DOM read', 'function buildWhatsAppMessage({\n  actObj,\n  durationLabel,\n  formattedDates,\n  isCourse,\n  selectedTime,\n  numPeople,\n  riders,');
-has('buildWhatsAppMessage now also takes totalPriceStr as a named param, same state-not-DOM pattern as every other field', 'grooming,\n  totalPriceStr\n}) {');
-has('final price line reads T.en.totalCostLabel ("Total cost"), matching the site\'s own English label text rather than a new hardcoded string, sits right after Group size (and the bookingForOther line, added 29 Aug 2026 BOOKING-FOR-OTHER) and before the blank line into *Riders:*, and is skipped entirely if totalPriceStr is falsy (e.g. duration/numPeople/selPrice not all chosen yet)', 'lines.push("Group size: " + numPeople);\n  if (bookingForOther) lines.push(showWeight\n    ? "Booking on behalf of another rider. 70kg weight limit shown to the person booking."\n    : "Booking on behalf of someone else. Arrival and cost info shown to the person booking.");\n  if (totalPriceStr) lines.push(T.en.totalCostLabel + ": " + totalPriceStr);\n  lines.push("");\n  // Photoshoot people are models, not riders (Simone, 8 Nov 2026).\n  const isShoot = !!(actObj && actObj.photoshoot);\n  lines.push(isShoot ? "*Models:*" : "*Riders:*");');
+has('buildWhatsAppMessage now also takes totalPriceStr as a named param, same state-not-DOM pattern as every other field', 'grooming,\n  totalPriceStr,\n  shootInfo\n}) {');
+has('final price line reads T.en.totalCostLabel ("Total cost"), matching the site\'s own English label text rather than a new hardcoded string, sits right after Group size (and the bookingForOther line, added 29 Aug 2026 BOOKING-FOR-OTHER) and before the blank line into *Riders:*, and is skipped entirely if totalPriceStr is falsy (e.g. duration/numPeople/selPrice not all chosen yet)', '    lines.push("Group size: " + numPeople);\n  }\n  if (bookingForOther) lines.push(showWeight\n    ? "Booking on behalf of another rider. 70kg weight limit shown to the person booking."\n    : "Booking on behalf of someone else. Arrival and cost info shown to the person booking.");\n  if (totalPriceStr) lines.push(T.en.totalCostLabel + ": " + totalPriceStr);\n  lines.push("");\n  // Photoshoot people are models, not riders (Simone, 8 Nov 2026).\n  const isShoot = !!(actObj && actObj.photoshoot);\n  lines.push(isShoot ? "*Models:*" : "*Riders:*");');
 has('handleSend passes riders/numPeople/selectedTime from state into buildWhatsAppMessage, not the DOM', 'const message = buildWhatsAppMessage({\n      actObj,\n      durationLabel: duration,\n      formattedDates,\n      isCourse,\n      selectedTime,\n      numPeople,\n      riders,');
 missing('no document.querySelector calls anywhere in the app (payload assembly cannot depend on collapsed/hidden DOM state)', 'document.querySelector');
 has('section 1 calendar block (cal-header) CSS-hidden on completion, not unmounted (stays out of a new conditional gate)', 'className: "cal-header",\n    style: {\n      display: section1Collapsed ? "none" : undefined\n    }\n  },');
@@ -848,7 +848,7 @@ has('booking-for-other wrapper is addon-group inside section 2, not its own step
 has('bookingForOther boolean state', 'const [bookingForOther, setBookingForOther] = useState(false);');
 has('defensive reset when isRiding goes false, on top of the activity-change reset calls', 'useEffect(() => {\n    if (!canBookForOther) setBookingForOther(false);\n  }, [canBookForOther]);');
 has('booking-for-other gated on isRiding && riders.length > 0, dropping the screen === "riders" half it needed as a standalone card, since section 2 is already inside a screen === "riders" block (10 Sep 2026 CHECKBOXES-UNDER-WHOS-COMING)', '}), canBookForOther && riders.length > 0 && /*#__PURE__*/React.createElement("div", {\n    className: "addon-group"');
-has('booking-for-other sits ahead of the photographer add-on, both as the last children of section 2', 't.riderInfoReopenNote)))), isPhotoshoot && riders.length > 0 && /*#__PURE__*/React.createElement("div", {\n    className: "addon-group"');
+has('booking-for-other sits ahead of the photoshoot questions (shoot purpose, then photographer add-on), the last children of section 2', 't.riderInfoReopenNote)))), isPhotoshoot && riders.length > 0 && /*#__PURE__*/React.createElement("div", {\n    className: "addon-group shoot-purpose"');
 missing('no standalone rider-info card left under the booking summary', 'screen === "riders" && isRiding && riders.length > 0');
 has('checkbox toggles bookingForOther, checked state reflected in perm-box', 'className: "perm-box " + (bookingForOther ? "checked" : "")\n  }, bookingForOther ? "✓" : ""), /*#__PURE__*/React.createElement("div", {\n    className: "perm-text"\n  }, t.bookingForOtherLabel)');
 has('reopen prompt only rendered when bookingForOther is checked, reuses the weight-warning visual pattern and opens the rider-info modal on click (1 Sep 2026 RIDER-INFO-MODAL, replaced the old static note)', 'bookingForOther && /*#__PURE__*/React.createElement("div", {\n    className: "weight-warning",\n    onClick: () => setShowRiderInfoModal(true),\n    style: {\n      cursor: "pointer"\n    }\n  }, /*#__PURE__*/React.createElement("div", {\n    className: "ww-header"\n  }, /*#__PURE__*/React.createElement("div", {\n    className: "ww-icon"\n  }, "📋"), /*#__PURE__*/React.createElement("div", {\n    className: "ww-body"\n  }, t.riderInfoReopenNote)');
@@ -861,7 +861,7 @@ has('en bookingForOtherLabel', 'bookingForOtherLabel: "I\'m booking for someone 
 has('id bookingForOtherLabel', 'bookingForOtherLabel: "Saya memesan untuk orang lain, atau saya agen yang memesan untuk pelanggan"');
 has('ru bookingForOtherLabel', 'bookingForOtherLabel: "Я бронирую для другого человека или я агент, бронирующий для клиента"');
 has('bookingForOtherLabel/Note declared exactly 3 times (once per language)', 'bookingForOtherLabel:', 3);
-has('bookingForOther threaded into buildWhatsAppMessage params', 'notes,\n  photographerAddon,\n  bookingForOther,\n  grooming,\n  totalPriceStr\n}) {');
+has('bookingForOther threaded into buildWhatsAppMessage params', 'notes,\n  photographerAddon,\n  bookingForOther,\n  grooming,\n  totalPriceStr,\n  shootInfo\n}) {');
 has('bookingForOther payload line, additive after Group size', 'if (bookingForOther) lines.push(showWeight');
 has('bookingForOther gated on isRiding in handleSend, mirroring the photographerAddon/isPhotoshoot pattern', 'bookingForOther: canBookForOther ? bookingForOther : false,');
 
@@ -1020,8 +1020,8 @@ missing('old beach ride "через" wording is gone (ru)', 'beach: "Прогу�
 // instruction: "read more... after 3 lines of text"), now that Photoshoots'
 // intro is a full multi-paragraph block instead of one short line.
 has('the category intro is clamped to 3 lines at 14px body copy, so one long paragraph cannot set the height for all three', '.cat-card-desc { font-family: var(--body); font-size: 14px; font-weight: 300; color: #5c5c5c; line-height: 19px; display: -webkit-box; -webkit-line-clamp: 3;');
-has('"Book →" is the sole navigation path off Step 1: sets activity plus every dependent reset AND advances the screen in one click, a strict superset of what tap-card-then-Next used to do', 'className: "act-book-btn",\n    onClick: e => {\n      e.stopPropagation();\n      setActivity(item.id);\n      setDuration(null);\n      setNumPeople(null);\n      setRiders([]);\n      setPhotographerAddon(null);\n      setBookingForOther(false);\n      setGrooming(null);\n      // Clearing these here (not just duration/numPeople) matters: without\n      // it, a date/time picked for a previous activity can still satisfy\n      // section1Complete for the new one (same requiredDates, slot still\n      // valid), so section 1 would land pre-collapsed and section 2 would\n      // auto-open on a booking the user never actually confirmed.\n      setSelectedDates([]);\n      setSelectedTime(null);\n      setSending(false);\n      setScreen("riders");\n    }\n  }, t.bookActivity)');
-has('tapping an act-card still only selects (sets state, no screen transition), the preview affordance was not removed, only the redundant global Next button was', 'className: "act-card " + (activity === item.id ? "selected" : ""),\n    onClick: () => {\n      setActivity(item.id);\n      setDuration(null);\n      setNumPeople(null);\n      setRiders([]);\n      setPhotographerAddon(null);\n      setBookingForOther(false);\n      setGrooming(null);\n      setSelectedDates([]);\n      setSelectedTime(null);\n      setSending(false);\n    }\n  }');
+has('"Book →" is the sole navigation path off Step 1: sets activity plus every dependent reset AND advances the screen in one click, a strict superset of what tap-card-then-Next used to do', 'className: "act-book-btn",\n    onClick: e => {\n      e.stopPropagation();\n      setActivity(item.id);\n      setDuration(null);\n      setNumPeople(null);\n      setRiders([]);\n      setPhotographerAddon(null);\n      setShootInfo(EMPTY_SHOOT_INFO);\n      setBookingForOther(false);\n      setGrooming(null);\n      // Clearing these here (not just duration/numPeople) matters: without\n      // it, a date/time picked for a previous activity can still satisfy\n      // section1Complete for the new one (same requiredDates, slot still\n      // valid), so section 1 would land pre-collapsed and section 2 would\n      // auto-open on a booking the user never actually confirmed.\n      setSelectedDates([]);\n      setSelectedTime(null);\n      setSending(false);\n      setScreen("riders");\n    }\n  }, t.bookActivity)');
+has('tapping an act-card still only selects (sets state, no screen transition), the preview affordance was not removed, only the redundant global Next button was', 'className: "act-card " + (activity === item.id ? "selected" : ""),\n    onClick: () => {\n      setActivity(item.id);\n      setDuration(null);\n      setNumPeople(null);\n      setRiders([]);\n      setPhotographerAddon(null);\n      setShootInfo(EMPTY_SHOOT_INFO);\n      setBookingForOther(false);\n      setGrooming(null);\n      setSelectedDates([]);\n      setSelectedTime(null);\n      setSending(false);\n    }\n  }');
 
 // ─── docs/batch5-futura-headers-gate.md, Commit 1: sitewide Futura ────────
 // Every explicit "font-family: 'Outfit'" declaration in the app's own
@@ -1049,7 +1049,7 @@ missing('.cat-intro-img CSS rule removed, no image left to style (batch 6: intro
 // SUPERSEDED 13 Sep 2026 (Ro: activity cards in the same format as the first page).
 has('.act-book-btn is a pill sized to its own text, matching .cat-next-btn on the first page, instead of the old full-width bar', '.act-book-btn {\n  align-self: flex-start;');
 missing('the old full-width Book bar is gone', '.act-book-btn {\n  display: block;\n  width: 100%;');
-has('"Book ->" handler is untouched by the width change: still sets activity, resets every dependent field, and advances to Step 2 in one click', 'className: "act-book-btn",\n    onClick: e => {\n      e.stopPropagation();\n      setActivity(item.id);\n      setDuration(null);\n      setNumPeople(null);\n      setRiders([]);\n      setPhotographerAddon(null);\n      setBookingForOther(false);\n      setGrooming(null);\n      // Clearing these here (not just duration/numPeople) matters: without\n      // it, a date/time picked for a previous activity can still satisfy\n      // section1Complete for the new one (same requiredDates, slot still\n      // valid), so section 1 would land pre-collapsed and section 2 would\n      // auto-open on a booking the user never actually confirmed.\n      setSelectedDates([]);\n      setSelectedTime(null);\n      setSending(false);\n      setScreen("riders");\n    }\n  }, t.bookActivity)');
+has('"Book ->" handler is untouched by the width change: still sets activity, resets every dependent field, and advances to Step 2 in one click', 'className: "act-book-btn",\n    onClick: e => {\n      e.stopPropagation();\n      setActivity(item.id);\n      setDuration(null);\n      setNumPeople(null);\n      setRiders([]);\n      setPhotographerAddon(null);\n      setShootInfo(EMPTY_SHOOT_INFO);\n      setBookingForOther(false);\n      setGrooming(null);\n      // Clearing these here (not just duration/numPeople) matters: without\n      // it, a date/time picked for a previous activity can still satisfy\n      // section1Complete for the new one (same requiredDates, slot still\n      // valid), so section 1 would land pre-collapsed and section 2 would\n      // auto-open on a booking the user never actually confirmed.\n      setSelectedDates([]);\n      setSelectedTime(null);\n      setSending(false);\n      setScreen("riders");\n    }\n  }, t.bookActivity)');
 
 // ─── docs/batch5-futura-headers-gate.md, Commit 3: Step 2 boxing + destructure ─
 // Structural correctness of the two new step2-section-box wrappers was
@@ -1185,7 +1185,7 @@ has('.cal-nav:disabled styling dims the button and drops the hover background so
 // logging nothing. If the deployment is ever replaced, this needle changes too.
 has('LOG_ENDPOINT holds the deployed /exec URL, exactly', 'const LOG_ENDPOINT = "https://script.google.com/macros/s/AKfycby8gaUoE7nfhFFj6KfGKS7tjUEeuxGRj9IRdoGrWS4ynqgrUTVvCkXLL_ByYyNH9MeNWQ/exec";');
 has('the endpoint is an /exec deployment, not a /dev test URL, which would only work while signed in as Ro', '/exec";');
-has('logEvent no-ops on an empty endpoint before touching anything else', 'function logEvent(type, build) {\n  if (!LOG_ENDPOINT) return;');
+has('logEvent no-ops on an empty endpoint before touching anything else', 'function logEvent(type, build) {\n  if (!LOG_ENDPOINT || SC_PREVIEW) return;');
 has('logEvent calls the thunk INSIDE the try, so a throw in the row builder can never escape into handleSend and strand the user between openWhatsApp and setScreen("confirm")', 'try {\n    const row = build();\n    row.type = type;\n    row.v = LOG_SCHEMA_V;');
 has('sendBeacon return value is checked; it is the only in-page failure signal available', 'const ok = navigator.sendBeacon(LOG_ENDPOINT, blob);\n    if (!ok) console.warn("[log] sendBeacon refused the payload");');
 has('logEvent swallows everything else', '} catch (e) {\n    console.warn("[log] skipped:", e && e.message);\n  }');
@@ -1354,9 +1354,9 @@ results.push({
 has('beach shoot reads the ride slot table, not a free 8am-4pm list', 'else if (actObj.id === "photo_beach") list = RIDE_SLOTS[duration] || [];');
 missing('old any-hour beach slot list is gone', 'const PHOTO_SLOTS');
 has('en static copy in the photoshoots intro', 'introPhotoshoots: "Bring your own photoshoot or use one from Salty Cowboy!');
-has('en static copy, exact wording from Ro', 'All photoshoots are static. No riding except in Walk to the beach, for the Beach Shoot only, and you can wear a suitable dress.', 5);
-has('id static copy', 'Semua sesi foto bersifat statis.', 5);
-has('ru static copy', 'Все фотосессии статичные.', 5);
+has('en static copy, exact wording from Ro (intro + beach, stable, paddock; not cottages since 29 Nov 2026 COTTAGES-NO-STATIC)', 'All photoshoots are static. No riding except in Walk to the beach, for the Beach Shoot only, and you can wear a suitable dress.', 4);
+has('id static copy', 'Semua sesi foto bersifat statis.', 4);
+has('ru static copy', 'Все фотосессии статичные.', 4);
 has('WhatsApp says the customer brings their own photographer', 'lines.push("Photographer: bringing their own");');
 has('unnamed photoshoot people fall back to Model N', '(isShoot ? "Model " : "Rider ") + (i + 1)');
 has('form labels photoshoot people Model', 'actCategory === "Photoshoots" ? t.modelLabel : t.personLabel');
@@ -1390,6 +1390,45 @@ has('en hero heading adds accommodation', 'heroTitle2: "experience and accommoda
 has('id hero heading adds akomodasi', 'heroTitle2: "pengalaman dan akomodasi Anda",');
 has('ru hero heading adds проживание', 'heroTitle2: "впечатление и проживание",');
 has('hero title wraps balanced instead of clipping', '  text-wrap: balance;\n}\n@media (max-width: 360px) { .hero-title');
+
+// ─── COTTAGES-NO-STATIC (29 Nov 2026) ────────────────────────────────────
+// Chloe via Ro: the "All photoshoots are static. No riding except..." lead-in
+// made people think the Cottages shoot involves a horse. Cottages has none.
+has('en cottages description starts with the cottage itself', 'photo_cottages: "Rustic wooden cottage interior');
+has('id cottages description starts with the cottage itself', 'photo_cottages: "Interior cottage kayu rustic');
+has('ru cottages description starts with the cottage itself', 'photo_cottages: "Интерьер рустикального деревянного коттеджа');
+
+// ─── SHOOT-DETAILS (29 Nov 2026) ─────────────────────────────────────────
+// Chloe via Ro: photoshoots ask the total headcount, what the shoot is for,
+// and for a brand its name (required) and website/socials (optional).
+has('purpose list: personal, pre-wedding, fashion, brand, other', 'const SHOOT_PURPOSES = [["personal", "purposePersonal"], ["prewedding", "purposePrewedding"], ["fashion", "purposeFashion"], ["brand", "purposeBrand"], ["other", "purposeOther"]];');
+has('headcount and purpose are required', 'if (!info.team || !info.purpose) return false;');
+has('models are part of the total, never more than it', 'if (numPeople && parseInt(info.team, 10) < parseInt(numPeople, 10)) return false;');
+has('Other needs a description', 'if (info.purpose === "other" && !info.other.trim()) return false;');
+has('brand name required for a brand shoot', 'if (info.purpose === "brand" && !info.brand.trim()) return false;');
+missing('brand link is optional (never required)', 'if (info.purpose === "brand" && !info.link');
+has('WhatsApp gives models and total separately for photoshoots', 'lines.push("Models: " + numPeople);\n    if (shootInfo.team) lines.push("People coming in total: " + shootInfo.team);');
+has('WhatsApp says when no link was given', 'lines.push("Website/socials: " + (info.link.trim() || "not given"));');
+has('headcount options start at the model count', 'peopleOptions(actObj).filter(n => parseInt(n, 10) >= parseInt(numPeople, 10))');
+has('every reset path clears the shoot details', 'setShootInfo(EMPTY_SHOOT_INFO);', 5);
+has('summary rows show shoot purpose in both places', 'className: "sum-key"\n  }, t.sShootFor)', 2);
+has('en headcount label', 'teamSize: "People coming in total, including models",');
+has('id headcount label', 'teamSize: "Jumlah orang yang datang, termasuk model",');
+has('ru headcount label', 'teamSize: "Сколько всего человек придёт, включая моделей",');
+missing('shoot details stay out of the booking log', 'brand: shootInfo');
+
+// ─── ADMIN-EDITOR (29 Nov 2026) ──────────────────────────────────────────
+// Simone and Chloe edit photos and text at /admin/; content.js overrides the
+// defaults here. See tests/content-check.js and tests/admin-worker.js too.
+has('content.js loads before the app, so overrides apply before the first render', '<div id="root"></div>\n  <script src="content.js"></script>');
+has('only whitelisted text keys are editable (no prices, slots or rules)', 'const EDITABLE_TEXT_KEYS = ["heroTitle1", "heroTitle2", "heroSub", "introRides", "introPhotoshoots", "introLessons", "introLessonsGround", "byoPhotographer", "notesTimeHint", "costFundsTitle", "moneyGoesBody"];');
+has('only whitelisted per-activity text maps are editable', 'const EDITABLE_TEXT_MAPS = ["categories", "activities", "descs", "includes", "notIncluded", "groups"];');
+missing('prices are never editable from content.js', 'const EDITABLE_TEXT_MAPS = ["prices"');
+has('live page applies content.js only outside preview', '} else if (!SC_PREVIEW) {\n  applyContentOverrides(window.SC_CONTENT);\n}');
+has('overrides are wrapped so a bad content.js can never stop the page', 'console.warn("[content] skipped:", e && e.message);');
+has('previews never open WhatsApp', 'window.alert("Preview only. On the live site this opens WhatsApp with the booking.");');
+has('draft preview loads the draft before rendering', 'if (SC_PREVIEW === "draft") loadDraftContent().then(renderApp);\nelse renderApp();');
+has('CONTENT_API constant present (empty until the Worker is deployed is allowed)', 'const CONTENT_API = "');
 
 // ─── Report ──────────────────────────────────────────────────────────────
 const passed = results.filter(r => r.pass).length;
