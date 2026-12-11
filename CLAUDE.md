@@ -181,6 +181,8 @@ Not applicable:
 
 ## Business rules (current, as of last CHANGELOG entry)
 
+**Heavier-rider band is 70 to 78kg (11 Dec 2026, WEIGHT-78-TWO-HORSES, Ro).** Raised from 75kg the same day it was restored. Wherever this file says 75kg for the band or the cap, read 78kg: `weightBucket` is <50 w1, <=70 w2, <=78 w3, else w4, max 2 riders in w3. Note that Othello is recorded below as carrying 77kg at all gaits; flagged to Ro.
+
 **Top-level order:** Rides, Photoshoots, Lessons (in that tab order; Rides is the default-selected category on load).
 
 **Universal weight cap: 75 kg** (blanket max, max 2 riders/mounted people over 70 kg). **Restored 11 Dec 2026 (WEIGHT-75-TWO-HORSES, Ro): only 2 horses can take riders up to 75kg, so 70 to 75kg riders can book again, at most 2 per booking (`w3` band, warning, WhatsApp heavy-rider line and `tooManyHeavy` are back); over 75kg (`w4`) stays blocked. This supersedes the 11 Nov 2026 WEIGHT-70 rule (70kg blanket cap, w3 always 0, `tooManyHeavy` gone), whose history is kept in CHANGELOG.md.** This is enforced everywhere in the actual booking flow: the weight selector, the rejection screens, and every `groups`/`notIncluded` line, for every riding activity (Beach & Rice Field Ride, Insta Ride, Dressage Masterclass). No photoshoot asks for weight, nor does any ground-based lesson. (Beach Photoshoot carried a weight cap until the 7 Oct 2026 BEACH-RICEFIELD-MERGE, since riders used to mount a horse for the walk to the sand; the merged Beach & Ricefields copy no longer puts anyone on a horse, so the cap was dropped along with it.)

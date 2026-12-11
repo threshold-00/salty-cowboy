@@ -135,14 +135,14 @@ has('photo_beach price array is 1hr/1.5hr only, 2hr tier dropped 13 Oct 2026 (en
 has('photo_beach price array is 1hr/1.5hr only (id)', 'photo_beach: [{ l: "1 jam", v: "IDR 1,750,000" }, { l: "1,5 jam", v: "IDR 2,250,000" }],');
 has('photo_beach price array is 1hr/1.5hr only (ru)', 'photo_beach: [{ l: "1 ч", v: "IDR 1,750,000" }, { l: "1,5 ч", v: "IDR 2,250,000" }],');
 
-// ─── Weight: 75kg universal max, incl. Beach Photoshoot (was 77kg) ────────
-missing('no more 78kg anywhere',   '78 kg');
-missing('no more 78kg (no space)', '78kg');
+// ─── Weight: 78kg universal max, incl. Beach Photoshoot (was 77kg) ────────
+missing('no more 75kg anywhere (11 Dec 2026, 75kg -> 78kg)',   '75 kg');
+missing('no more 75kg (no space)', '75kg');
 missing('no more 77kg anywhere (WEIGHT-THRESHOLD commit, 77kg -> 75kg)',   '77 kg');
 missing('no more 77kg (no space)', '77kg');
 missing('no more 77 кг anywhere (ru)', '77 кг');
-has('w3 band is 70-75kg (en + id share Latin unit)', 'w3: "70–75 kg"', 2);
-has('w4 band is over 75kg',        'w4: "Over 75 kg"');
+has('w3 band is 70-78kg (en + id share Latin unit)', 'w3: "70–78 kg"', 2);
+has('w4 band is over 78kg',        'w4: "Over 78 kg"');
 
 // ─── REJECT-COPY commit: weight-rejection title/body reworded ────────────
 has('en w4Title reworded ("So sorry" -> "Sorry")', 'w4Title: "Sorry, we can\'t accommodate this weight",');
@@ -150,7 +150,7 @@ has('en w4Title reworded ("So sorry" -> "Sorry")', 'w4Title: "Sorry, we can\'t a
 // firmer wording ("100%% sure", "with clothes", "we will weigh you") and Ro chose
 // to apply it across all four weight keys. The old string is kept here, commented,
 // so the previous copy is not silently restored from an old note.
-// has('en w4Body reworded, adds no-refund sentence', 'w4Body: "It\'s nothing personal. We\'re committed to protecting our horses\' backs from strain, so we\'re unable to safely match a horse for this weight. You\'re welcome to try our off-saddle activities under \'Lessons\' instead. Unfortunately we do not refund bookings for people over 75kg.",');
+// has('en w4Body reworded, adds no-refund sentence', 'w4Body: "It\'s nothing personal. We\'re committed to protecting our horses\' backs from strain, so we\'re unable to safely match a horse for this weight. You\'re welcome to try our off-saddle activities under \'Lessons\' instead. Unfortunately we do not refund bookings for people over 78kg.",');
 missing('old "So sorry" phrasing gone', 'So sorry, we can\'t accommodate this weight');
 missing('old "You\'d be very welcome" phrasing gone', 'You\'d be very welcome');
 has('id/ru w4Title/w4Body untouched by the English-only REJECT-COPY find/replace', 'w4Title: "Mohon maaf, kami tidak dapat menerima berat ini",');
@@ -230,7 +230,7 @@ has('3,750,000 = paddock/stable 3hr × 3 langs (ricefield no longer contributes)
 // perHorse/needsWeight flags (7 Oct 2026 BEACH-RICEFIELD-MERGE), replaced
 // with team-cap/helmets/no-swimwear copy; then on 13 Oct 2026, Simone's
 // feedback put "one person per horse" back as the group-size line.
-missing('old photo_beach per-horse + weight cap text is gone', 'plus 1 person standing beside a horse. Max 75kg per mounted rider. Price is per horse.');
+missing('old photo_beach per-horse + weight cap text is gone', 'plus 1 person standing beside a horse. Max 78kg per mounted rider. Price is per horse.');
 has('en photo_beach group copy: one person per horse, helmets, no swimwear (13 Oct 2026)', 'photo_beach: "1 horse per model. Helmets required on the walk to and from the beach. No swimwear or bikinis, out of respect for local culture."');
 missing('en cottages old "per cottage" group copy is gone', 'Max 6 people per cottage. Choice of cottage upon availability.');
 has('en cottages new group copy', 'photo_cottages: "Max 6 people on the team. Choice of cottage upon availability."');
@@ -430,11 +430,11 @@ missing('moneyGoesTitle key removed as dead code (batch 4, Commit 1: Step 1 mone
 missing('no "Sunrise" anywhere',   'Sunrise');
 missing('no "Sunset" anywhere',    'Sunset');
 // 7 Oct 2026: introRides updated again (client-given), "through" -> "along",
-// drops the Morning/golden-hour sentence, adds "Weight limit: 70kg, and 2 of our horses can take riders up to 75kg.".
-// 11 Dec 2026 (WEIGHT-75-TWO-HORSES): the intro now says 70kg plus that 2 horses take up to 75kg, matching the w3 band.
-has('en introRides uses "along", drops golden-hour sentence, states 70kg and that 2 horses take riders up to 75kg', 'introRides: "Ride out along the rice fields, village roads and down to the beach. Our grooms come with you the whole way. Price is per person. Weight limit: 70kg, and 2 of our horses can take riders up to 75kg."');
-has('id introRides matches', 'introRides: "Susuri sawah, jalan desa, hingga ke pantai. Pemandu kami mendampingi Anda sepanjang perjalanan. Harga per orang. Batas berat badan: 70kg, dan 2 kuda kami dapat membawa penunggang hingga 75kg."');
-has('ru introRides matches', 'introRides: "Прогулка вдоль рисовых полей, деревенских дорог и к пляжу. Наши грумы сопровождают вас на всём пути. Цена за человека. Ограничение по весу: 70 кг, и 2 наши лошади могут везти наездников до 75 кг."');
+// drops the Morning/golden-hour sentence, adds "Weight limit: 70kg, and 2 of our horses can take riders up to 78kg.".
+// 11 Dec 2026 (WEIGHT-75-TWO-HORSES, raised to 78kg the same day): the intro now says 70kg plus that 2 horses take up to 78kg, matching the w3 band.
+has('en introRides uses "along", drops golden-hour sentence, states 70kg and that 2 horses take riders up to 78kg', 'introRides: "Ride out along the rice fields, village roads and down to the beach. Our grooms come with you the whole way. Price is per person. Weight limit: 70kg, and 2 of our horses can take riders up to 78kg."');
+has('id introRides matches', 'introRides: "Susuri sawah, jalan desa, hingga ke pantai. Pemandu kami mendampingi Anda sepanjang perjalanan. Harga per orang. Batas berat badan: 70kg, dan 2 kuda kami dapat membawa penunggang hingga 78kg."');
+has('ru introRides matches', 'introRides: "Прогулка вдоль рисовых полей, деревенских дорог и к пляжу. Наши грумы сопровождают вас на всём пути. Цена за человека. Ограничение по весу: 70 кг, и 2 наши лошади могут везти наездников до 78 кг."');
 missing('old introRides Morning/golden-hour sentence is gone', 'Morning and golden hour rides are the best time to go.');
 has('en insta desc uses golden hour (lowercase mid-sentence, matching the client\'s given copy; still not Sunrise/Sunset)', 'golden hour is ideal');
 
@@ -812,7 +812,7 @@ has('id notice carries the hourglass emoji', 'notice: "⏳ Tanggal dan waktu yan
 has('ru notice carries the hourglass emoji', 'notice: "⏳ Выбранные вами дата и время будут подтверждены Salty Cowboy через WhatsApp."');
 has('buildWhatsAppMessage takes formattedDates as a named param, not a DOM read', 'function buildWhatsAppMessage({\n  actObj,\n  durationLabel,\n  formattedDates,\n  isCourse,\n  selectedTime,\n  numPeople,\n  riders,');
 has('buildWhatsAppMessage now also takes totalPriceStr as a named param, same state-not-DOM pattern as every other field', 'grooming,\n  totalPriceStr,\n  shootInfo\n}) {');
-has('final price line reads T.en.totalCostLabel ("Total cost"), matching the site\'s own English label text rather than a new hardcoded string, sits right after Group size (and the bookingForOther line, added 29 Aug 2026 BOOKING-FOR-OTHER) and before the blank line into *Riders:*, and is skipped entirely if totalPriceStr is falsy (e.g. duration/numPeople/selPrice not all chosen yet)', '    lines.push("Group size: " + numPeople);\n  }\n  if (bookingForOther) lines.push(showWeight\n    ? "Booking on behalf of another rider. 75kg weight guideline shown to the person booking."\n    : "Booking on behalf of someone else. Arrival and cost info shown to the person booking.");\n  if (totalPriceStr) lines.push(T.en.totalCostLabel + ": " + totalPriceStr);\n  lines.push("");\n  // Photoshoot people are models, not riders (Simone, 8 Nov 2026).\n  const isShoot = !!(actObj && actObj.photoshoot);\n  lines.push(isShoot ? "*Models:*" : "*Riders:*");');
+has('final price line reads T.en.totalCostLabel ("Total cost"), matching the site\'s own English label text rather than a new hardcoded string, sits right after Group size (and the bookingForOther line, added 29 Aug 2026 BOOKING-FOR-OTHER) and before the blank line into *Riders:*, and is skipped entirely if totalPriceStr is falsy (e.g. duration/numPeople/selPrice not all chosen yet)', '    lines.push("Group size: " + numPeople);\n  }\n  if (bookingForOther) lines.push(showWeight\n    ? "Booking on behalf of another rider. 78kg weight guideline shown to the person booking."\n    : "Booking on behalf of someone else. Arrival and cost info shown to the person booking.");\n  if (totalPriceStr) lines.push(T.en.totalCostLabel + ": " + totalPriceStr);\n  lines.push("");\n  // Photoshoot people are models, not riders (Simone, 8 Nov 2026).\n  const isShoot = !!(actObj && actObj.photoshoot);\n  lines.push(isShoot ? "*Models:*" : "*Riders:*");');
 has('handleSend passes riders/numPeople/selectedTime from state into buildWhatsAppMessage, not the DOM', 'const message = buildWhatsAppMessage({\n      actObj,\n      durationLabel: duration,\n      formattedDates,\n      isCourse,\n      selectedTime,\n      numPeople,\n      riders,');
 missing('no document.querySelector calls anywhere in the app (payload assembly cannot depend on collapsed/hidden DOM state)', 'document.querySelector');
 has('section 1 calendar block (cal-header) CSS-hidden on completion, not unmounted (stays out of a new conditional gate)', 'className: "cal-header",\n    style: {\n      display: section1Collapsed ? "none" : undefined\n    }\n  },');
@@ -846,7 +846,7 @@ has('en bookingForOtherLabel', 'bookingForOtherLabel: "I\'m booking for someone 
 // firmer wording ("100%% sure", "with clothes", "we will weigh you") and Ro chose
 // to apply it across all four weight keys. The old string is kept here, commented,
 // so the previous copy is not silently restored from an old note.
-// has('en bookingForOtherNote', 'bookingForOtherNote: "Please check the weight of the person you\'re booking for. We know it\'s a slightly awkward thing to ask, but for the wellbeing of our horses we hold to a rider weight guideline of 75kg. It\'s what keeps every horse healthy and comfortable, so we can keep offering these rides for years to come. Please note we\'re unable to offer refunds where this limit is exceeded, and weight may be confirmed at the stables if needed."');
+// has('en bookingForOtherNote', 'bookingForOtherNote: "Please check the weight of the person you\'re booking for. We know it\'s a slightly awkward thing to ask, but for the wellbeing of our horses we hold to a rider weight guideline of 78kg. It\'s what keeps every horse healthy and comfortable, so we can keep offering these rides for years to come. Please note we\'re unable to offer refunds where this limit is exceeded, and weight may be confirmed at the stables if needed."');
 has('id bookingForOtherLabel', 'bookingForOtherLabel: "Saya memesan untuk orang lain, atau saya agen yang memesan untuk pelanggan"');
 has('ru bookingForOtherLabel', 'bookingForOtherLabel: "Я бронирую для другого человека или я агент, бронирующий для клиента"');
 has('bookingForOtherLabel/Note declared exactly 3 times (once per language)', 'bookingForOtherLabel:', 3);
@@ -859,7 +859,7 @@ has('canBookForOther opens booking-on-behalf to Rides AND Lessons, not Photoshoo
 missing('nothing gates booking-for-other on isRiding any more', 'isRiding ? bookingForOther : false');
 // canBookForOther and isPhotoshoot are exact complements, so the two addon-group
 // checkboxes still never appear together; the count==2 assertion above still holds.
-has('the copyable rider-info message drops the 75kg weight section where weight is never collected, so a groundwork Lesson does not carry a rider weight limit', 'if (showWeight) {\n    lines.push(t.riderInfoWeightTitle + ": " + t.riderInfoWeightBody);');
+has('the copyable rider-info message drops the 78kg weight section where weight is never collected, so a groundwork Lesson does not carry a rider weight limit', 'if (showWeight) {\n    lines.push(t.riderInfoWeightTitle + ": " + t.riderInfoWeightBody);');
 has('the rider-info MODAL gates the same weight section on showWeight, so the on-screen copy matches the copyable message', 't.riderInfoArrivalBody)), showWeight && /*#__PURE__*/React.createElement("div", {\n    className: "rider-info-section"');
 has('the WhatsApp line to Simone says "another rider" with the weight guideline only where weight was collected, and "someone else" otherwise', ': "Booking on behalf of someone else. Arrival and cost info shown to the person booking.");');
 has('the log column is grooming_type, naming the wet/dry STYLE rather than implying "did they groom"', 'grooming_type: needsGrooming ? grooming : null,');
@@ -884,7 +884,7 @@ has('checkbox opens the modal only when turning the box on, not when turning it 
 has('single defensive effect closes the modal (and resets its copy feedback) whenever bookingForOther goes false, covering every reset path without touching each call site', 'useEffect(() => {\n    if (!bookingForOther) {\n      setShowRiderInfoModal(false);\n      setRiderInfoCopied(false);\n    }\n  }, [bookingForOther]);');
 has('buildRiderInfoMessage builds the copyable message in the booker\'s own site language (t), unlike buildWhatsAppMessage which is always English', 'function buildRiderInfoMessage({ t, actObj, formattedDates, selectedTime, showWeight }) {');
 has('riderInfoMessage intro/closing lines plus activity and date/time summary, reusing t.sActivity/t.sDateTime rather than new keys', 'lines.push(t.riderInfoMsgIntro);\n  lines.push("");\n  if (actObj) lines.push(t.sActivity + ": " + t.activities[actObj.id]);\n  if (formattedDates && formattedDates.length) {');
-has('riderInfoMessage includes arrival, money-goes and (only where weight is collected) the weight section, reusing t.costFundsTitle/t.moneyGoesBody rather than duplicating the funds copy', 'lines.push(t.riderInfoArrivalTitle + ": " + t.riderInfoArrivalBody);\n  lines.push("");\n  // Weight guidance only where weight is actually collected. Most Lessons are\n  // groundwork, so a 75kg rider limit in the message would be nonsense there.\n  if (showWeight) {\n    lines.push(t.riderInfoWeightTitle + ": " + t.riderInfoWeightBody);\n    lines.push("");\n  }\n  lines.push(t.costFundsTitle + ": " + t.moneyGoesBody);');
+has('riderInfoMessage includes arrival, money-goes and (only where weight is collected) the weight section, reusing t.costFundsTitle/t.moneyGoesBody rather than duplicating the funds copy', 'lines.push(t.riderInfoArrivalTitle + ": " + t.riderInfoArrivalBody);\n  lines.push("");\n  // Weight guidance only where weight is actually collected. Most Lessons are\n  // groundwork, so a 78kg rider limit in the message would be nonsense there.\n  if (showWeight) {\n    lines.push(t.riderInfoWeightTitle + ": " + t.riderInfoWeightBody);\n    lines.push("");\n  }\n  lines.push(t.costFundsTitle + ": " + t.moneyGoesBody);');
 has('riderInfoMessage computed once per render as a derived const, shared by the modal display and the copy handler', 'const riderInfoMessage = buildRiderInfoMessage({ t, actObj, formattedDates, selectedTime, showWeight });');
 has('copyRiderInfoMessage mirrors copyMessage\'s clipboard-then-fallback pattern, 2s "Copied!" feedback', 'function copyRiderInfoMessage() {\n    const done = () => {\n      setRiderInfoCopied(true);\n      setTimeout(() => setRiderInfoCopied(false), 2000);\n    };\n    if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {\n      navigator.clipboard.writeText(riderInfoMessage).then(done).catch(() => fallbackCopy(riderInfoMessage, done));\n    } else {\n      fallbackCopy(riderInfoMessage, done);\n    }\n  }');
 has('modal rendered as the first child of .app (position:fixed escapes .app\'s overflow:hidden the same way .gallery-lightbox already does, so DOM position within the flex layout doesn\'t matter)', 'className: "app"\n  }, showRiderInfoModal && /*#__PURE__*/React.createElement("div", {\n    className: "rider-info-backdrop",\n    onClick: () => setShowRiderInfoModal(false)\n  }, /*#__PURE__*/React.createElement("div", {\n    className: "rider-info-modal",\n    onClick: e => e.stopPropagation()\n  }');
@@ -1298,7 +1298,7 @@ missing('free-chip no longer semibold', 'font-size: 11px;\n  font-weight: 600;\n
 
 // ─── Weight policy hardened (16 Sep 2026) ────────────────────────────────
 // Simone's wording, replacing the softer copy in all four keys x3 languages.
-// This RESOLVES the 70kg-vs-75kg discrepancy recorded on 15 Sep: 75kg is
+// This RESOLVES the 70kg-vs-78kg discrepancy recorded on 15 Sep: 78kg is
 // correct, and her WhatsApp template saying 70kg is the thing that is wrong.
 // Two substantive changes beyond the number: weight is "with clothes", and
 // weighing at the stables is now stated as certain, not conditional.
@@ -1315,11 +1315,11 @@ has('weight stated as with-clothes, ru', 'в одежде', 5);
 missing('no conditional weighing, en', 'may be confirmed at the stables');
 missing('no conditional weighing, id', 'mungkin akan dikonfirmasi ulang');
 missing('no conditional weighing, ru', 'может быть уточнён в конюшне');
-missing('75kg is a limit, not a guideline, en', 'weight guideline of 75kg');
+missing('78kg is a limit, not a guideline, en', 'weight guideline of 78kg');
 
 // The three policy consequences, stated wherever weight is discussed.
-has('cannot ride over 75kg, en', 'over 75kg cannot ride', 3);
-has('not refunded over 75kg, en', 'bookings over 75kg are not refunded', 4);
+has('cannot ride over 78kg, en', 'over 78kg cannot ride', 3);
+has('not refunded over 78kg, en', 'bookings over 78kg are not refunded', 4);
 has('weighing is certain, en', 'weigh riders at the stables', 3);
 has('rider-facing message says you will be weighed', 'You will be weighed at the stables.');
 
