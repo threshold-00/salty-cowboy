@@ -2,6 +2,13 @@
 
 All notable changes to the Salty Cowboy booking engine, most recent first.
 
+## 11 Dec 2026 - Heavier-rider band raised to 78kg (WEIGHT-78-TWO-HORSES)
+
+Ro: change 75kg to 78kg. The 2 horses that take heavier riders now take them up to 78kg. Riders over
+70kg and up to 78kg can book, at most 2 per booking; over 78kg is blocked. Every weight line in all
+three languages (Rides intro, weight band labels, warnings, rider info, group lines, Simone's WhatsApp
+note) now says 78kg. No pricing change, so no Google Sheet update.
+
 ## 11 Dec 2026 - Two horses take riders up to 75kg (WEIGHT-75-TWO-HORSES)
 
 Ro asked for the Rides to say that 2 of our horses can take riders up to 75kg, and chose that riders
