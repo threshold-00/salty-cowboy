@@ -38,7 +38,7 @@ has('insta ride carries a real image path', 'experienceNeeded: "Beginner",\n    
 has('photo_stable carries a real image path (swapped to the client\'s new JPEG, 6 Oct 2026, no AVIF encoder available locally to re-encode)', 'photoshoot: true,\n    image: "images/photo-stable.jpg"');
 has('photo_beach gallery now mixes 2 beach + 2 ricefield photos (7 Oct 2026 BEACH-RICEFIELD-MERGE, gallery UI only ever shows 4)', 'gallery: ["images/gallery-beach-1.jpg", "images/gallery-beach-2.jpg", "images/gallery-ricefield-1.jpg", "images/gallery-ricefield-2.jpg"]');
 has('gallery: ["images/gallery-stable', 'gallery: ["images/gallery-stable-1.jpg", "images/gallery-stable-2.jpg", "images/gallery-stable-3.jpg", "images/gallery-stable-4.jpg"]');
-has('gallery: ["images/gallery-paddock', 'gallery: ["images/gallery-paddock-1.jpg", "images/gallery-paddock-2.jpg", "images/gallery-paddock-3.jpg", "images/gallery-paddock-4.jpg"]');
+has('gallery: ["images/gallery-paddock', 'gallery: ["images/photo-paddock-card.jpg", "images/gallery-paddock-2.jpg", "images/gallery-paddock-3.jpg", "images/gallery-paddock-4.jpg"]');
 has('gallery: ["images/gallery-cottages', 'gallery: ["images/gallery-cottages-1.jpg", "images/gallery-cottages-2.jpg", "images/gallery-cottages-3.jpg", "images/gallery-cottages-4.jpg"]');
 has('photo_paddock carries a real card image path (swapped to a bridal-style photo, Ro\'s explicit pick, replacing the original PADDOCK-IMG-commit photo)', 'photoshoot: true,\n    // Card image swapped to a new bridal-style photo (Ro\'s explicit pick).\n    // imagePosition and hideCardImage from the original PADDOCK-IMG commit\n    // are gone: both only ever mattered while the Step 2 header band could\n    // still show a photo for this activity, but the PHOTO-GALLERY commit\n    // made that band never render for any isPhotoshoot activity, so `image`\n    // is now purely the Step 1 card photo, same as every other photoshoot.\n    image: "images/photo-paddock-card.jpg"');
 has('photo_cottages carries a real image path (swapped to the client\'s new JPEG, 6 Oct 2026, no AVIF encoder available locally to re-encode)', 'photoshoot: true,\n    image: "images/photo-cottages.jpg"');
@@ -254,7 +254,7 @@ missing('en stable old description is gone', 'photo_stable: "Rustic Western-styl
 has('en stable new description: horses in background, private horses unavailable', 'photo_stable: "All photoshoots are static. No riding except in Walk to the beach, for the Beach Shoot only, and you can wear a suitable dress. Shoot in our stable with the horses in the background. The horses stay in their stables; private horses are not available for pictures."');
 missing('no groomed horse text on stable/paddock', 'One groomed horse plus team assistance');
 missing('en paddock old description is gone', 'photo_paddock: "Open paddock backdrop with grazing horses, shot from outside the fence. Entering the paddocks and touching the horses is not permitted."');
-has('en paddock new description keeps the entry/touching restriction', 'photo_paddock: "All photoshoots are static. No riding except in Walk to the beach, for the Beach Shoot only, and you can wear a suitable dress. Green and lush, with a view of horses in the paddock and the cottages in the background. You can also shoot outside the paddock in designated areas with beautiful backdrops. Entering the paddocks and touching the horses is not permitted."');
+has('en paddock new description keeps the entry/touching restriction', 'photo_paddock: "Green and lush, with a view of horses in the paddock and the cottages in the background. Entering the paddocks and touching the horses is not permitted."');
 
 // ─── 13 Sep 2026 INCLUDES-BLOCK (user testing) ───────────────────────────────
 has('inclusionBlock returns null for an activity with no entry, so covering a new activity is a copy change only', 'if (!inc && !not) return null;');
@@ -1354,9 +1354,9 @@ results.push({
 has('beach shoot reads the ride slot table, not a free 8am-4pm list', 'else if (actObj.id === "photo_beach") list = RIDE_SLOTS[duration] || [];');
 missing('old any-hour beach slot list is gone', 'const PHOTO_SLOTS');
 has('en static copy in the photoshoots intro', 'introPhotoshoots: "Bring your own photoshoot or use one from Salty Cowboy!');
-has('en static copy, exact wording from Ro (intro + beach, stable, paddock; not cottages since 29 Nov 2026 COTTAGES-NO-STATIC)', 'All photoshoots are static. No riding except in Walk to the beach, for the Beach Shoot only, and you can wear a suitable dress.', 4);
-has('id static copy', 'Semua sesi foto bersifat statis.', 4);
-has('ru static copy', 'Все фотосессии статичные.', 4);
+has('en static copy, exact wording from Ro (intro + beach, stable; not cottages since 29 Nov 2026 COTTAGES-NO-STATIC, not paddock since 11 Dec 2026 PADDOCK-COPY-TRIM)', 'All photoshoots are static. No riding except in Walk to the beach, for the Beach Shoot only, and you can wear a suitable dress.', 3);
+has('id static copy', 'Semua sesi foto bersifat statis.', 3);
+has('ru static copy', 'Все фотосессии статичные.', 3);
 has('WhatsApp says the customer brings their own photographer', 'lines.push("Photographer: bringing their own");');
 has('unnamed photoshoot people fall back to Model N', '(isShoot ? "Model " : "Rider ") + (i + 1)');
 has('form labels photoshoot people Model', 'actCategory === "Photoshoots" ? t.modelLabel : t.personLabel');
