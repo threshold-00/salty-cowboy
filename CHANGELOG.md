@@ -2,6 +2,16 @@
 
 All notable changes to the Salty Cowboy booking engine, most recent first.
 
+## 11 Dec 2026 - Two horses take riders up to 75kg (WEIGHT-75-TWO-HORSES)
+
+Ro asked for the Rides to say that 2 of our horses can take riders up to 75kg, and chose that riders
+who weigh 70 to 75kg can book again, with at most 2 such riders per booking (Beach & Rice Field Ride
+and Insta Ride; Dressage is hidden but follows the same rule). Over 75kg is still blocked. This
+restores the WEIGHT-70 band and warnings from before 11 Nov 2026 (the 70 to 75kg weight option, its
+warning, the WhatsApp heavy-rider line and the 2-rider limit), and the Rides intro now reads "Weight
+limit: 70kg, and 2 of our horses can take riders up to 75kg." in English, Indonesian and Russian. No
+pricing change, so no Google Sheet update.
+
 ## 11 Dec 2026 - Paddock description trimmed (PADDOCK-COPY-TRIM)
 
 Simone crossed out two sentences on the live Paddock page. Removed from the Paddock description in all
