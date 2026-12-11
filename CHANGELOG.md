@@ -2,6 +2,15 @@
 
 All notable changes to the Salty Cowboy booking engine, most recent first.
 
+## 11 Dec 2026 - Bikini photo removed from the Paddock gallery (PADDOCK-NO-BIKINI)
+
+Ro: remove any photoshoot photography showing a bikini. Every photo on the site was checked; only
+the first Paddock gallery photo (a model in a bikini top at the paddock fence) showed one. It is
+deleted from the repo and its gallery slot now shows the Paddock card photo (rider in a white dress
+feeding a horse at the fence), so the gallery keeps its four thumbnails with no code change. The card
+photo does not appear twice on screen, since photoshoot detail pages show the gallery instead of the
+header photo. No pricing or offering data changed, so no Google Sheet update.
+
 ## 29 Nov 2026 - Photoshoots ask headcount, purpose and brand (SHOOT-DETAILS)
 
 Chloe's feedback via Ro: in "Who's coming?", ask how many people are coming, what the shoot is for,
