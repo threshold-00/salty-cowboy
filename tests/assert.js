@@ -254,7 +254,7 @@ missing('en stable old description is gone', 'photo_stable: "Rustic Western-styl
 has('en stable new description: horses in background, private horses unavailable', 'photo_stable: "All photoshoots are static. No riding except in Walk to the beach, for the Beach Shoot only, and you can wear a suitable dress. Shoot in our stable with the horses in the background. The horses stay in their stables; private horses are not available for pictures."');
 missing('no groomed horse text on stable/paddock', 'One groomed horse plus team assistance');
 missing('en paddock old description is gone', 'photo_paddock: "Open paddock backdrop with grazing horses, shot from outside the fence. Entering the paddocks and touching the horses is not permitted."');
-has('en paddock new description keeps the entry/touching restriction', 'photo_paddock: "All photoshoots are static. No riding except in Walk to the beach, for the Beach Shoot only, and you can wear a suitable dress. Green and lush, with a view of horses in the paddock and the cottages in the background. You can also shoot outside the paddock in designated areas with beautiful backdrops. Entering the paddocks and touching the horses is not permitted."');
+has('en paddock new description keeps the entry/touching restriction', 'photo_paddock: "Green and lush, with a view of horses in the paddock and the cottages in the background. Entering the paddocks and touching the horses is not permitted."');
 
 // ─── 13 Sep 2026 INCLUDES-BLOCK (user testing) ───────────────────────────────
 has('inclusionBlock returns null for an activity with no entry, so covering a new activity is a copy change only', 'if (!inc && !not) return null;');
@@ -1354,9 +1354,9 @@ results.push({
 has('beach shoot reads the ride slot table, not a free 8am-4pm list', 'else if (actObj.id === "photo_beach") list = RIDE_SLOTS[duration] || [];');
 missing('old any-hour beach slot list is gone', 'const PHOTO_SLOTS');
 has('en static copy in the photoshoots intro', 'introPhotoshoots: "Bring your own photoshoot or use one from Salty Cowboy!');
-has('en static copy, exact wording from Ro (intro + beach, stable, paddock; not cottages since 29 Nov 2026 COTTAGES-NO-STATIC)', 'All photoshoots are static. No riding except in Walk to the beach, for the Beach Shoot only, and you can wear a suitable dress.', 4);
-has('id static copy', 'Semua sesi foto bersifat statis.', 4);
-has('ru static copy', 'Все фотосессии статичные.', 4);
+has('en static copy, exact wording from Ro (intro + beach, stable; not cottages since 29 Nov 2026 COTTAGES-NO-STATIC, not paddock since 11 Dec 2026 PADDOCK-COPY-TRIM)', 'All photoshoots are static. No riding except in Walk to the beach, for the Beach Shoot only, and you can wear a suitable dress.', 3);
+has('id static copy', 'Semua sesi foto bersifat statis.', 3);
+has('ru static copy', 'Все фотосессии статичные.', 3);
 has('WhatsApp says the customer brings their own photographer', 'lines.push("Photographer: bringing their own");');
 has('unnamed photoshoot people fall back to Model N', '(isShoot ? "Model " : "Rider ") + (i + 1)');
 has('form labels photoshoot people Model', 'actCategory === "Photoshoots" ? t.modelLabel : t.personLabel');
