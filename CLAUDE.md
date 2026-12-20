@@ -142,6 +142,11 @@ Worker, **Ro approves before anything is live**, and all three languages edited 
   exists) and runs in CI on every pull request, so a bad draft shows a red cross before Ro merges.
   `tests/admin-worker.js` runs the Worker against a fake GitHub. Both run in CI.
 - Uploaded photos are resized in the browser to 2000px on the long edge, JPEG quality 0.85.
+- **Everything goes live on save (20 Dec 2026 ADMIN-ALL-LIVE, Ro: "It all goes live once you save").**
+  The Worker commits `content.js` and any new photos to `main` in one commit; there is no `content-draft`
+  pull request and no approval step any more. This supersedes every "wait for Ro" / "Ro approves" /
+  "Ro merges" line in this section, including the ADMIN-TEXT-LIVE note below and "wait for Ro like
+  photos" under ADMIN-RULES. An old open draft PR is closed on the next save.
 - **Text goes live on save, photos and prices wait for Ro (20 Dec 2026 ADMIN-TEXT-LIVE, Ro).** The Worker
   commits the text part of `content.js` straight to `main`; photos and `text.en.prices` go to the
   `content-draft` pull request, rebuilt on top of `main` each save. This supersedes "Ro approves before

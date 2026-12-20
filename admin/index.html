@@ -12,8 +12,8 @@
     Admin page, tap-to-edit (20 Dec 2026 ADMIN-TAP-EDIT, replacing the 29 Nov form list).
     Simone sees the real booking page (index.html?preview=1 in an iframe), taps any
     text, photo or price she can change, edits it in a sheet, and saves. English only.
-    Saving goes to the admin Worker (admin-worker/): text goes live straight away, photos
-    and prices go into a pull request that Ro merges (20 Dec 2026 ADMIN-TEXT-LIVE).
+    Saving goes to the admin Worker (admin-worker/), which puts everything (text, photos,
+    prices, rules) live on main straight away (20 Dec 2026 ADMIN-ALL-LIVE).
 
     What is editable comes from the engine (window.SC_ENGINE): its English text fields
     are found on the page by matching their text, and photos by their background image.
@@ -347,9 +347,7 @@
     $("changeCount").appendChild(document.createTextNode(n ? " not saved yet" : "No changes yet"));
     $("saveBtn").disabled = !n;
     if (S.view !== "edit") return;
-    $("statusLine").textContent = S.preview ? "Tap Back to editing to change more." : S.pr
-      ? "Text goes live when you save. Saved photos, prices and rules are waiting for Ro."
-      : "Text goes live when you save. Photos, prices and rules wait for Ro.";
+    $("statusLine").textContent = S.preview ? "Tap Back to editing to change more." : "It all goes live once you save.";
   }
 
   // Marks what can be edited: English text by matching what is on screen,
@@ -481,7 +479,7 @@
         num.value = d.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
       });
       sheet.appendChild(el("h2", { id: "sheetTitle", text: "Change this price" }));
-      sheet.appendChild(el("p", { class: "sub", text: "In rupiah. The booking total and the WhatsApp message use the new price. Ro approves price changes before customers see them." }));
+      sheet.appendChild(el("p", { class: "sub", text: "In rupiah. The booking total and the WhatsApp message use the new price." }));
       sheet.appendChild(el("div", { class: "price-row" }, [el("span", { text: "IDR" }), num]));
       sheet.appendChild(el("div", { class: "actions" }, [
         el("button", { class: "btn btn--ghost", type: "button", text: "Cancel", onclick: closeSheet }),
@@ -620,9 +618,7 @@
       S.baseSha = d.sha;
       S.pr = d.pr;
       applyToPage();
-      toast(d.live && d.pr ? "Saved. Your text is live in about a minute. Photos, prices and rules wait for Ro to approve."
-        : d.pr ? "Saved. Photos, prices and rules go live once Ro approves them."
-        : "Saved. It's live on the booking page in about a minute.");
+      toast("Saved. It's live on the booking page in about a minute.");
     }).catch(function (e) {
       if (e.status === 401) { showLogin("Please log in again. Your changes are still here."); return; }
       toast(e.message, true);
@@ -753,7 +749,7 @@
     if (v === "rules") {
       $("modeTag").textContent = "Rules";
       $("hintLine").textContent = "Change a rule once, every ride follows.";
-      $("statusLine").textContent = "Ro approves rule changes before customers see them.";
+      $("statusLine").textContent = "Changes go live once you save.";
       renderRules();
       return;
     }

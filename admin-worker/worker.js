@@ -2,9 +2,8 @@
 //
 // The admin page (/admin/) talks only to this Worker. It checks each editor's
 // password and holds the GitHub token, so neither ever reaches the browser.
-// Text changes go straight onto main (live). Photos and prices are one commit on
-// the content-draft branch, with a pull request into main; they reach customers
-// only when Ro merges it.
+// Every save goes straight onto main in one commit and is live in about a minute:
+// text, photos, prices and rules (20 Dec 2026 ADMIN-ALL-LIVE, Ro). No approval step.
 //
 // Settings (see admin-worker/README.md):
 //   GITHUB_TOKEN     secret. Fine-grained token for threshold-00/salty-cowboy
@@ -246,24 +245,6 @@ function validateContent(content) {
   walk(content, 0);
 }
 
-// Text goes live as soon as it is saved (20 Dec 2026 ADMIN-TEXT-LIVE, Ro: "i dont have to
-// approve copy and text changes"). Photos, prices and the rules for all rides still wait for Ro: they are what the
-// draft pull request holds. Prices sit in text.en.prices, so they are taken out of the
-// live text and kept as they are on main.
-function withLiveText(live, content) {
-  const out = {};
-  const text = JSON.parse(JSON.stringify(content.text || {}));
-  if (text.en) delete text.en.prices;
-  const livePrices = live.text && live.text.en && live.text.en.prices;
-  if (livePrices) { text.en = text.en || {}; text.en.prices = livePrices; }
-  for (const lang of Object.keys(text)) {
-    if (!text[lang] || typeof text[lang] !== "object" || !Object.keys(text[lang]).length) delete text[lang];
-  }
-  if (Object.keys(text).length) out.text = text;
-  if (live.photos) out.photos = live.photos;
-  if (live.rules) out.rules = live.rules;
-  return out;
-}
 // Same JSON whatever order the keys are in.
 function canon(v) {
   if (Array.isArray(v)) return "[" + v.map(canon).join(",") + "]";
@@ -297,87 +278,48 @@ async function save(request, env, who) {
   const current = await readFile(env, CONTENT_PATH, pr ? env.DRAFT_BRANCH : env.BASE_BRANCH);
   if ((current ? current.sha : null) !== (body.baseSha || null)) throw new HttpError(409, conflict);
 
-  // 1. Text straight onto the live site.
+  // Everything goes live on save (20 Dec 2026 ADMIN-ALL-LIVE, Ro): text, photos, prices and
+  // rules are committed to main in one commit. No pull request, no approval step.
   const liveFile = pr ? await readFile(env, CONTENT_PATH, env.BASE_BRANCH) : current;
   const live = liveFile ? parseContentFile(liveFile.text) : {};
-  const nextLive = withLiveText(live, content);
-  let liveSha = liveFile ? liveFile.sha : null;
-  let wentLive = false;
-  if (canon(nextLive) !== canon(live)) {
-    const put = await gh(env, "PUT", "/contents/" + CONTENT_PATH, {
-      message: "Content: text changes, live straight away (" + who + ", from /admin/)",
-      content: toBase64(contentFile(nextLive)),
-      branch: env.BASE_BRANCH,
-      ...(liveFile ? { sha: liveFile.sha } : {})
-    });
-    if (put.status === 409 || put.status === 422) throw new HttpError(409, conflict);
-    if (!put.ok) throw new Error("GitHub PUT content.js returned " + put.status + ": " + (await put.text()).slice(0, 300));
-    liveSha = (await put.json()).content.sha;
-    wentLive = true;
-  }
+  const changed = uploads.length > 0 || canon(content) !== canon(live);
+  let sha = liveFile ? liveFile.sha : null;
 
-  // 2. Photos and prices wait for Ro.
-  const pending = uploads.length > 0 || canon(content) !== canon(nextLive);
-  if (!pending) {
+  if (changed) {
+    const main = await ghJson(env, "GET", "/git/ref/heads/" + env.BASE_BRANCH);
+    const mainCommit = await ghJson(env, "GET", "/git/commits/" + main.object.sha);
+    const tree = [];
     if (pr) {
-      // Everything in the draft is live now, so there is nothing left to approve.
-      await ghJson(env, "POST", "/issues/" + pr.number + "/comments", { body: "**" + who + "** saved again and everything here is now live, so this is closed." });
-      await ghJson(env, "PATCH", "/pulls/" + pr.number, { state: "closed" });
-      const del = await gh(env, "DELETE", "/git/refs/heads/" + env.DRAFT_BRANCH);
-      if (!del.ok && del.status !== 404 && del.status !== 422) throw new Error("GitHub delete branch returned " + del.status);
+      // Photos from an older draft that was waiting for approval: content.js may point at them.
+      const draftHead = (await ghJson(env, "GET", "/git/ref/heads/" + env.DRAFT_BRANCH)).object.sha;
+      const draftCommit = await ghJson(env, "GET", "/git/commits/" + draftHead);
+      const draftTree = await ghJson(env, "GET", "/git/trees/" + draftCommit.tree.sha + "?recursive=1");
+      for (const t of draftTree.tree || []) {
+        if (t.type === "blob" && DRAFT_FILE_RE.test(t.path)) tree.push({ path: t.path, mode: "100644", type: "blob", sha: t.sha });
+      }
     }
-    return { ok: true, live: wentLive, pr: null, sha: liveSha };
-  }
-
-  // The draft is rebuilt on top of main each time, so it never fights with the text
-  // that just went live, and its pull request only ever shows photos and prices.
-  const main = await ghJson(env, "GET", "/git/ref/heads/" + env.BASE_BRANCH);
-  const mainCommit = await ghJson(env, "GET", "/git/commits/" + main.object.sha);
-  const tree = [];
-  let draftHead = null;
-  if (pr) {
-    draftHead = (await ghJson(env, "GET", "/git/ref/heads/" + env.DRAFT_BRANCH)).object.sha;
-    const draftCommit = await ghJson(env, "GET", "/git/commits/" + draftHead);
-    const draftTree = await ghJson(env, "GET", "/git/trees/" + draftCommit.tree.sha + "?recursive=1");
-    for (const t of draftTree.tree || []) {
-      if (t.type === "blob" && DRAFT_FILE_RE.test(t.path)) tree.push({ path: t.path, mode: "100644", type: "blob", sha: t.sha });
+    for (const u of uploads) {
+      const blob = await ghJson(env, "POST", "/git/blobs", { content: u.base64, encoding: "base64" });
+      tree.push({ path: "images/uploads/" + u.name, mode: "100644", type: "blob", sha: blob.sha });
     }
-  }
-  for (const u of uploads) {
-    const blob = await ghJson(env, "POST", "/git/blobs", { content: u.base64, encoding: "base64" });
-    tree.push({ path: "images/uploads/" + u.name, mode: "100644", type: "blob", sha: blob.sha });
-  }
-  const contentBlob = await ghJson(env, "POST", "/git/blobs", { content: fileText, encoding: "utf-8" });
-  tree.push({ path: CONTENT_PATH, mode: "100644", type: "blob", sha: contentBlob.sha });
-  const newTree = await ghJson(env, "POST", "/git/trees", { base_tree: mainCommit.tree.sha, tree });
-  const message = "Content: " + (summary || "photo, price and rule changes") + " (" + who + ", from /admin/)";
-  const parents = draftHead && draftHead !== main.object.sha ? [draftHead, main.object.sha] : [main.object.sha];
-  const commit = await ghJson(env, "POST", "/git/commits", { message, tree: newTree.sha, parents });
-  if (pr) {
-    const moved = await gh(env, "PATCH", "/git/refs/heads/" + env.DRAFT_BRANCH, { sha: commit.sha, force: false });
+    const contentBlob = await ghJson(env, "POST", "/git/blobs", { content: fileText, encoding: "utf-8" });
+    tree.push({ path: CONTENT_PATH, mode: "100644", type: "blob", sha: contentBlob.sha });
+    const newTree = await ghJson(env, "POST", "/git/trees", { base_tree: mainCommit.tree.sha, tree });
+    const message = "Content: " + (summary || "changes") + " (" + who + ", from /admin/)";
+    const commit = await ghJson(env, "POST", "/git/commits", { message, tree: newTree.sha, parents: [main.object.sha] });
+    const moved = await gh(env, "PATCH", "/git/refs/heads/" + env.BASE_BRANCH, { sha: commit.sha, force: false });
     if (!moved.ok) throw new HttpError(409, conflict);
-  } else {
-    const upd = await gh(env, "PATCH", "/git/refs/heads/" + env.DRAFT_BRANCH, { sha: commit.sha, force: true });
-    if (!upd.ok) await ghJson(env, "POST", "/git/refs", { ref: "refs/heads/" + env.DRAFT_BRANCH, sha: commit.sha });
+    sha = contentBlob.sha;
   }
 
-  const previewUrl = (env.SITE_URL || "") + "/?preview=draft";
-  const line = "**" + who + "**: " + (summary || "photo, price and rule changes") + (uploads.length ? " (" + uploads.length + " new photo" + (uploads.length === 1 ? "" : "s") + ")" : "");
-  if (!pr) {
-    const created = await ghJson(env, "POST", "/pulls", {
-      title: "Photo, price and rule changes from the admin page",
-      head: env.DRAFT_BRANCH,
-      base: env.BASE_BRANCH,
-      body: "Photo, price and rule changes made at /admin/. Text changes go live straight away and are not in here. Nothing in here is live until this is merged.\n\n" +
-        "Preview: " + previewUrl + "\n\n" +
-        "Merge to publish. Close to throw the changes away.\n\n" + line
-    });
-    pr = { number: created.number, url: created.html_url };
-  } else {
-    await ghJson(env, "POST", "/issues/" + pr.number + "/comments", { body: line });
+  if (pr) {
+    // An older draft is now part of what went live, so there is nothing left to approve.
+    await ghJson(env, "POST", "/issues/" + pr.number + "/comments", { body: "**" + who + "** saved again and everything here is now live, so this is closed." });
+    await ghJson(env, "PATCH", "/pulls/" + pr.number, { state: "closed" });
+    const del = await gh(env, "DELETE", "/git/refs/heads/" + env.DRAFT_BRANCH);
+    if (!del.ok && del.status !== 404 && del.status !== 422) throw new Error("GitHub delete branch returned " + del.status);
   }
-  await notify(env, who + " saved photo, price or rule changes", (summary || "Photo, price and rule changes") + ". Waiting for your approval.", pr.url);
-  return { ok: true, live: wentLive, pr, sha: contentBlob.sha };
+  return { ok: true, live: changed, pr: null, sha };
 }
 
 async function discard(env, who) {
