@@ -50,6 +50,15 @@ export default {
           return json({ content: d.content, source: d.pr ? "draft" : "live" }, 200, { ...cors, "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" });
         }
         case "GET /api/draft-file": return await draftFile(url, env);
+        case "GET /api/analytics": {
+          await requireEditor(request, env);
+          return json(await analytics(env), 200, { ...cors, "Cache-Control": "no-store" });
+        }
+        case "GET /api/analytics-setup": {
+          const who = await requireEditor(request, env);
+          if (who !== "Ro") throw new HttpError(403, "Only Ro can set this up.");
+          return json(await analyticsSetup(env), 200, { ...cors, "Cache-Control": "no-store" });
+        }
         default: return json({ error: "Not found" }, 404, cors);
       }
     } catch (e) {
@@ -404,4 +413,28 @@ async function draftFile(url, env) {
     }
   }
   return new Response("Not found", { status: 404 });
+}
+
+// ─── Analytics (20 Dec 2026 ADMIN-ANALYTICS) ────────────────────────────────
+// The booking log's Apps Script answers GET only with this key. It is derived from
+// SESSION_SECRET, so nothing extra is stored; changing SESSION_SECRET means pasting
+// the setup code again.
+async function analyticsKey(env) {
+  return sign("salty-cowboy-analytics-v1", env);
+}
+async function analytics(env) {
+  if (!env.LOG_ENDPOINT) return { setup: true };
+  let data = null;
+  try {
+    const res = await fetch(env.LOG_ENDPOINT + "?key=" + encodeURIComponent(await analyticsKey(env)), { redirect: "follow" });
+    data = await res.json();
+  } catch (e) { data = null; }
+  if (!data || !Array.isArray(data.rows) || !Array.isArray(data.columns)) return { setup: true };
+  return { columns: data.columns, rows: data.rows };
+}
+async function analyticsSetup(env) {
+  const res = await gh(env, "GET", "/contents/apps-script/Code.gs?ref=" + encodeURIComponent(env.BASE_BRANCH), null, "application/vnd.github.raw");
+  if (!res.ok) throw new Error("GitHub read Code.gs returned " + res.status);
+  const code = (await res.text()).replace("'__ANALYTICS_KEY__'", "'" + (await analyticsKey(env)) + "'");
+  return { code };
 }

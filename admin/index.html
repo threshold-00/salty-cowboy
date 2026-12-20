@@ -57,6 +57,34 @@
     .topbar .hint small { display: block; opacity: .9; font-size: 12px; font-weight: 400; }
     .topbar .linkbtn { color: #fff; opacity: .9; font-size: 13px; }
     .shell.previewing .topbar { background: var(--ink); border-bottom-color: #000; }
+    .menubtn { flex: none; width: 40px; height: 40px; border: 0; border-radius: 10px; background: rgba(255,255,255,.18); display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; padding: 0; }
+    .menubtn span { display: block; width: 18px; height: 2px; border-radius: 2px; background: #fff; }
+    .menu { position: fixed; z-index: 45; top: calc(max(10px, env(safe-area-inset-top)) + 52px); left: 12px; min-width: 230px; background: #fff; border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.22); padding: 6px; display: flex; flex-direction: column; }
+    .menu button { text-align: left; background: none; border: 0; padding: 14px 14px; border-radius: 10px; font-size: 16px; cursor: pointer; }
+    .menu button:hover, .menu button.current { background: var(--panel); font-weight: 600; }
+    .menu #logout { color: var(--muted); border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; }
+    /* Analytics */
+    .analytics { flex: 1; min-height: 0; overflow: auto; background: var(--panel); padding: 16px; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+    .analytics > * { max-width: 560px; margin-left: auto; margin-right: auto; }
+    .an-chips { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 14px; }
+    .an-chips button { flex: none; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 14px; font-size: 14px; cursor: pointer; }
+    .an-chips button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .an-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .an-tile { background: #fff; border-radius: 14px; padding: 14px; }
+    .an-tile .n { font-size: 20px; font-weight: 600; line-height: 1.1; word-break: break-word; }
+    .an-tile .l { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .an-card { background: #fff; border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+    .an-card h3 { margin: 0 0 10px; font-size: 16px; font-weight: 600; }
+    .an-card .note { color: var(--muted); font-size: 13px; margin: 0; }
+    .an-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 7px 0; font-size: 14px; }
+    .an-row + .an-row { border-top: 1px solid var(--line); }
+    .an-row .v { text-align: right; font-weight: 600; }
+    .an-row .sub { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+    .an-bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--panel); overflow: hidden; }
+    .an-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+    .an-card ol { margin: 0 0 12px; padding-left: 20px; font-size: 14px; }
+    .an-card ol li { margin-bottom: 6px; }
+    .an-empty { text-align: center; color: var(--muted); padding: 40px 16px; }
     .shell.previewing .topbar .mode { color: var(--ink); }
     .frame-wrap { flex: 1; min-height: 0; display: flex; justify-content: center; background: var(--panel); }
     .frame-wrap iframe { width: 100%; max-width: 480px; height: 100%; border: 0; background: #fff; }
@@ -99,12 +127,18 @@
 
   <div id="app" class="shell hidden">
     <div class="topbar">
+      <button class="menubtn" type="button" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
       <span class="mode" id="modeTag">Admin mode</span>
       <div class="hint"><span id="hintLine">Tap a dotted outline to change it.</span><small id="statusLine"></small></div>
-      <button class="linkbtn" type="button" id="logout">Log out</button>
     </div>
-    <div class="frame-wrap"><iframe id="frame" title="Booking page"></iframe></div>
-    <div class="bottombar">
+    <div id="menu" class="menu hidden" role="menu">
+      <button type="button" role="menuitem" data-view="edit">Edit the booking page</button>
+      <button type="button" role="menuitem" data-view="analytics">Analytics</button>
+      <button type="button" role="menuitem" id="logout">Log out</button>
+    </div>
+    <div class="frame-wrap" id="editView"><iframe id="frame" title="Booking page"></iframe></div>
+    <div class="analytics hidden" id="analyticsView"></div>
+    <div class="bottombar" id="editBar">
       <span class="count" id="changeCount">No changes yet</span>
       <button class="btn btn--ghost" type="button" id="previewBtn">Preview</button>
       <button class="btn" type="button" id="saveBtn" disabled>Save</button>
@@ -126,7 +160,8 @@
   var S = {
     engine: null, api: "", token: null, editor: "",
     defaults: {}, baseline: {}, values: {},
-    baseSha: null, pr: null, built: false, preview: false
+    baseSha: null, pr: null, built: false, preview: false,
+    view: "edit", analytics: null, period: 30
   };
 
   // ─── Helpers ───────────────────────────────────────────────────────────────
@@ -279,6 +314,7 @@
     if (n) $("changeCount").appendChild(el("strong", { text: n === 1 ? "1 change" : n + " changes" }));
     $("changeCount").appendChild(document.createTextNode(n ? " not saved yet" : "No changes yet"));
     $("saveBtn").disabled = !n;
+    if (S.view !== "edit") return;
     $("statusLine").textContent = S.preview ? "Tap Back to editing to change more." : S.pr
       ? "Text goes live when you save. Saved photos and prices are waiting for Ro."
       : "Text goes live when you save. Photos and prices wait for Ro.";
@@ -378,6 +414,7 @@
       ".preview-bar{display:none!important}";
     doc.head.appendChild(style);
     // Tapping something editable edits it instead of doing what it normally does.
+    doc.addEventListener("click", function () { closeMenu(); }, true);
     doc.addEventListener("click", function (ev) {
       if (S.preview) return;
       var t = ev.target && ev.target.closest && ev.target.closest("[data-sc-edit]");
@@ -611,6 +648,7 @@
     }).catch(function (e) { $("loginError").textContent = e.message; });
   });
   $("logout").addEventListener("click", function () {
+    closeMenu();
     if (changedFields().length && !window.confirm("You have changes you haven't saved. Log out anyway?")) return;
     $("app").classList.add("hidden");
     showLogin();
@@ -620,6 +658,7 @@
   function setPreview(on) {
     S.preview = on;
     $("app").classList.toggle("previewing", on);
+    if (S.view !== "edit") return;
     $("modeTag").textContent = on ? "Preview" : "Admin mode";
     $("hintLine").textContent = on ? "This is how customers will see it." : "Tap a dotted outline to change it.";
     $("previewBtn").textContent = on ? "Back to editing" : "Preview";
@@ -627,6 +666,184 @@
     renderBars();
   }
   $("previewBtn").addEventListener("click", function () { setPreview(!S.preview); });
+
+  // ─── Menu (20 Dec 2026 ADMIN-ANALYTICS) ────────────────────────────────────
+  function closeMenu() { $("menu").classList.add("hidden"); $("menuBtn").setAttribute("aria-expanded", "false"); }
+  $("menuBtn").addEventListener("click", function (ev) {
+    ev.stopPropagation();
+    var open = $("menu").classList.contains("hidden");
+    $("menu").classList.toggle("hidden", !open);
+    $("menuBtn").setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  document.addEventListener("click", function (ev) { if (!ev.target.closest("#menu")) closeMenu(); });
+  Array.prototype.forEach.call(document.querySelectorAll("#menu [data-view]"), function (b) {
+    b.addEventListener("click", function () { closeMenu(); setView(b.getAttribute("data-view")); });
+  });
+  function setView(v) {
+    S.view = v;
+    var edit = v === "edit";
+    $("editView").classList.toggle("hidden", !edit);
+    $("editBar").classList.toggle("hidden", !edit);
+    $("analyticsView").classList.toggle("hidden", edit);
+    Array.prototype.forEach.call(document.querySelectorAll("#menu [data-view]"), function (b) { b.classList.toggle("current", b.getAttribute("data-view") === v); });
+    if (edit) {
+      $("app").classList.toggle("previewing", S.preview);
+      S.view = "edit";
+      setPreview(S.preview);
+      return;
+    }
+    $("app").classList.remove("previewing");
+    $("modeTag").textContent = "Analytics";
+    $("hintLine").textContent = "Booking requests from the site.";
+    $("statusLine").textContent = "Requests, not confirmed bookings. Simone confirms on WhatsApp.";
+    loadAnalytics();
+  }
+
+  // ─── Analytics ─────────────────────────────────────────────────────────────
+  var LANG_NAMES = { en: "English", id: "Bahasa", ru: "Russian" };
+  var DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  var MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function fmtNum(n) { return Math.round(n).toLocaleString("en-US"); }
+  function fmtIdr(n) { return "IDR " + fmtNum(n || 0); }
+  function actName(id) { return S.values["text|en|activities|" + id] || (id === "photo_ricefield" ? "Rice Field Photoshoot (old)" : id); }
+  function loadAnalytics() {
+    var box = $("analyticsView");
+    box.innerHTML = "";
+    box.appendChild(el("div", { class: "an-empty", text: "Loading…" }));
+    request("GET", "/api/analytics").then(function (d) {
+      if (d.setup) return renderSetup();
+      var cols = d.columns;
+      S.analytics = d.rows.map(function (r) {
+        var o = {};
+        cols.forEach(function (c, i) { o[c] = r[i]; });
+        o.when = new Date(o.ts_server);
+        o.total = Number(String(o.total_price || 0).replace(/[^0-9.]/g, "")) || 0;
+        o.people = Number(o.num_people) || 0;
+        return o;
+      }).filter(function (o) { return !isNaN(o.when.getTime()); });
+      renderAnalytics();
+    }).catch(function (e) {
+      if (e.status === 401) { showLogin("Please log in again."); return; }
+      box.innerHTML = "";
+      box.appendChild(el("div", { class: "an-empty", text: e.message }));
+    });
+  }
+  function renderSetup() {
+    var box = $("analyticsView");
+    box.innerHTML = "";
+    var card = el("div", { class: "an-card" });
+    card.appendChild(el("h3", { text: "Analytics needs a one-time setup" }));
+    if (S.editor !== "Ro") {
+      card.appendChild(el("p", { class: "note", text: "Ro needs to switch this on once. Nothing for you to do." }));
+      box.appendChild(card);
+      return;
+    }
+    var code = null;
+    var btn = el("button", { class: "btn btn--ok", type: "button", text: "Getting the setup code…", disabled: "disabled" });
+    card.appendChild(el("ol", {}, [
+      el("li", { text: "Tap Copy setup code below." }),
+      el("li", { text: "Open the booking log spreadsheet, then Extensions, then Apps Script." }),
+      el("li", { text: "Select everything in Code.gs, paste over it, and press Save." }),
+      el("li", { text: "Deploy, then Manage deployments, then the pencil on the existing one. Set Version to New version and press Deploy. Not New deployment." }),
+      el("li", { text: "Come back here and open Analytics again." })
+    ]));
+    card.appendChild(btn);
+    box.appendChild(card);
+    request("GET", "/api/analytics-setup").then(function (d) {
+      code = d.code;
+      btn.removeAttribute("disabled");
+      btn.textContent = "Copy setup code";
+    }).catch(function (e) { btn.textContent = "Couldn't get the code"; toast(e.message, true); });
+    btn.addEventListener("click", function () {
+      if (!code) return;
+      var done = function () { toast("Copied. Paste it into Apps Script."); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, fallback);
+      else fallback();
+      function fallback() {
+        var ta = el("textarea", {});
+        ta.value = code;
+        ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); done(); } catch (e) { toast("Couldn't copy. Please try again.", true); }
+        ta.remove();
+      }
+    });
+  }
+  function renderAnalytics() {
+    var box = $("analyticsView");
+    box.innerHTML = "";
+    var periods = [[30, "Last 30 days"], [90, "Last 90 days"], [365, "Last 12 months"], [0, "All time"]];
+    box.appendChild(el("div", { class: "an-chips" }, periods.map(function (p) {
+      return el("button", { type: "button", class: S.period === p[0] ? "on" : "", text: p[1], onclick: function () { S.period = p[0]; renderAnalytics(); } });
+    })));
+    var since = S.period ? Date.now() - S.period * 864e5 : 0;
+    var rows = S.analytics.filter(function (o) { return o.when.getTime() >= since; });
+    if (!rows.length) {
+      box.appendChild(el("div", { class: "an-empty", text: S.analytics.length ? "No booking requests in this period." : "No booking requests logged yet." }));
+      return;
+    }
+    var people = 0, value = 0, photog = 0, shoots = 0;
+    var byAct = {}, byLang = {}, byDay = {}, byMonth = {}, byOutcome = {};
+    rows.forEach(function (o) {
+      people += o.people; value += o.total;
+      if (String(o.activity_id).indexOf("photo_") === 0) { shoots++; if (o.photographer_addon === true || o.photographer_addon === "TRUE" || o.photographer_addon === "true") photog++; }
+      var a = byAct[o.activity_id] = byAct[o.activity_id] || { n: 0, v: 0, p: 0 };
+      a.n++; a.v += o.total; a.p += o.people;
+      byLang[o.lang || "en"] = (byLang[o.lang || "en"] || 0) + 1;
+      var first = String(o.dates_iso || "").split(",")[0];
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(first);
+      if (m) { var day = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay(); byDay[day] = (byDay[day] || 0) + 1; }
+      var mk = o.when.getFullYear() + "-" + String(o.when.getMonth() + 1).padStart(2, "0");
+      byMonth[mk] = (byMonth[mk] || 0) + 1;
+      if (o.outcome) byOutcome[o.outcome] = (byOutcome[o.outcome] || 0) + 1;
+    });
+    var tile = function (n, l) { return el("div", { class: "an-tile" }, [el("div", { class: "n", text: n }), el("div", { class: "l", text: l })]); };
+    box.appendChild(el("div", { class: "an-tiles" }, [
+      tile(fmtNum(rows.length), rows.length === 1 ? "booking request" : "booking requests"),
+      tile(fmtNum(people), "people"),
+      tile(fmtIdr(value), "value requested"),
+      tile(fmtIdr(value / rows.length), "average request")
+    ]));
+    function barCard(title, entries, note) {
+      var max = Math.max.apply(null, entries.map(function (e) { return e.n; }));
+      var card = el("div", { class: "an-card" }, [el("h3", { text: title })]);
+      entries.forEach(function (e) {
+        var bar = el("div", { class: "an-bar" }, [el("i", {})]);
+        bar.firstChild.style.width = Math.max(4, Math.round(100 * e.n / max)) + "%";
+        card.appendChild(el("div", { class: "an-row" }, [el("span", { text: e.label }), el("span", { class: "v", text: fmtNum(e.n) }), bar, e.sub ? el("span", { class: "sub", text: e.sub }) : null]));
+      });
+      if (note) card.appendChild(el("p", { class: "note", text: note }));
+      box.appendChild(card);
+    }
+    barCard("By activity", Object.keys(byAct).sort(function (a, b) { return byAct[b].n - byAct[a].n || byAct[b].v - byAct[a].v; }).map(function (id) {
+      var a = byAct[id];
+      return { label: actName(id), n: a.n, sub: fmtIdr(a.v) + " · " + fmtNum(a.p) + (a.p === 1 ? " person" : " people") };
+    }), shoots ? photog + " of " + shoots + " photoshoot requests added a Salty Cowboy photographer." : null);
+    var months = Object.keys(byMonth).sort().slice(-12);
+    if (months.length > 1) barCard("Requests by month sent", months.map(function (k) {
+      return { label: MONTH_NAMES[+k.slice(5) - 1] + " " + k.slice(0, 4), n: byMonth[k] };
+    }));
+    barCard("Day of the week they want", [1, 2, 3, 4, 5, 6, 0].filter(function (d) { return byDay[d]; }).map(function (d) {
+      return { label: DAY_NAMES[d], n: byDay[d] };
+    }), "The first day booked. The Horse Whisperer Course counts its Monday.");
+    barCard("Language on the site", Object.keys(byLang).sort(function (a, b) { return byLang[b] - byLang[a]; }).map(function (k) {
+      return { label: LANG_NAMES[k] || k, n: byLang[k] };
+    }));
+    if (Object.keys(byOutcome).length) barCard("Outcome (from the log sheet)", Object.keys(byOutcome).map(function (k) { return { label: k, n: byOutcome[k] }; }));
+    var recent = el("div", { class: "an-card" }, [el("h3", { text: "Latest requests" })]);
+    rows.slice().sort(function (a, b) { return b.when - a.when; }).slice(0, 10).forEach(function (o) {
+      var sent = o.when.getDate() + " " + MONTH_NAMES[o.when.getMonth()];
+      var first = String(o.dates_iso || "").split(",")[0];
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(first);
+      var forDate = m ? (+m[3]) + " " + MONTH_NAMES[+m[2] - 1] : "";
+      recent.appendChild(el("div", { class: "an-row" }, [
+        el("span", { text: actName(o.activity_id) }),
+        el("span", { class: "v", text: fmtIdr(o.total) }),
+        el("span", { class: "sub", text: "Sent " + sent + (forDate ? ", for " + forDate : "") + " · " + fmtNum(o.people) + (o.people === 1 ? " person" : " people") })
+      ]));
+    });
+    box.appendChild(recent);
+  }
   window.addEventListener("beforeunload", function (ev) {
     if (S.built && changedFields().length) { ev.preventDefault(); ev.returnValue = ""; }
   });

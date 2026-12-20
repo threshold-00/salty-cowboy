@@ -156,3 +156,45 @@ function checkDeadLog() {
   // public repo. The script executes as whoever deployed it, so this is Ro.
   MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Salty Cowboy booking log is quiet', body);
 }
+
+/**
+ * Analytics for the admin page (20 Dec 2026 ADMIN-ANALYTICS).
+ *
+ * The admin Worker asks for the log with a key. The admin page's "Copy setup code"
+ * button gives Ro this file with the key already filled in below; the copy in the
+ * repo has a placeholder, so it answers nobody. Answers one short row per booking
+ * request, with no ages, weights, notes or names.
+ *
+ * After pasting: Deploy > Manage deployments > pencil on the EXISTING deployment >
+ * Version: New version > Deploy. Never "New deployment": that issues a new /exec URL
+ * and the live site's LOG_ENDPOINT would stop logging.
+ */
+var ANALYTICS_KEY = '__ANALYTICS_KEY__';
+var ANALYTICS_COLUMNS = ['ts_server', 'activity_id', 'duration', 'dates_iso', 'num_people', 'total_price', 'lang', 'photographer_addon', 'outcome'];
+
+function doGet(e) {
+  var key = e && e.parameter && e.parameter.key;
+  if (!key || ANALYTICS_KEY.indexOf('__') === 0 || key !== ANALYTICS_KEY) return analyticsJson({ error: 'not allowed' });
+  var sheet = SpreadsheetApp.getActive().getSheetByName(SHEET_NAME);
+  var last = sheet.getLastRow();
+  if (last < 2) return analyticsJson({ columns: ANALYTICS_COLUMNS, rows: [] });
+  var first = Math.max(2, last - 4999);
+  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  var values = sheet.getRange(first, 1, last - first + 1, headers.length).getValues();
+  var typeCol = headers.indexOf('type');
+  var cols = ANALYTICS_COLUMNS.map(function (name) { return headers.indexOf(name); });
+  var rows = [];
+  values.forEach(function (r) {
+    if (typeCol !== -1 && r[typeCol] && r[typeCol] !== 'booking') return;
+    rows.push(cols.map(function (c) {
+      if (c === -1) return '';
+      var v = r[c];
+      return v instanceof Date ? v.toISOString() : v;
+    }));
+  });
+  return analyticsJson({ columns: ANALYTICS_COLUMNS, rows: rows });
+}
+
+function analyticsJson(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
