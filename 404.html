@@ -1417,6 +1417,7 @@ const SC_PREVIEW = (() => {
   } catch (e) { return null; }
 })();
 const SC_IMAGE_RE = /^images\/[a-z0-9_\/-]+\.(jpe?g|png|webp|avif)$/i;
+const SC_PRICE_RE = /^IDR \d{1,3}(,\d{3})*$/;
 const SC_POSITION_RE = /^(left|center|right)( \d{1,3}%)?$/;
 function contentImage(src) {
   if (typeof src !== "string") return null;
@@ -1442,6 +1443,10 @@ function snapshotEditable() {
     for (const k of EDITABLE_TEXT_KEYS) text[lang][k] = T[lang][k] || "";
     for (const m of EDITABLE_TEXT_MAPS) text[lang][m] = { ...(T[lang][m] || {}) };
   }
+  // Prices (20 Dec 2026 ADMIN-PRICES): one list per activity, in English only, applied to every
+  // language so the total a customer sees never depends on the language they picked.
+  text.en.prices = {};
+  for (const id of Object.keys(T.en.prices || {})) text.en.prices[id] = T.en.prices[id].map(p => p.v);
   const activities = {};
   for (const a of ALL_ACTIVITIES) {
     activities[a.id] = { image: a.image || null, imagePosition: a.imagePosition || "center", gallery: a.gallery ? a.gallery.slice() : null };
@@ -1460,6 +1465,16 @@ function applyContentOverrides(c) {
       for (const k of EDITABLE_TEXT_KEYS) {
         const v = contentText(o[k]);
         if (v !== null) T[lang][k] = v;
+      }
+      if (lang === "en" && o.prices && typeof o.prices === "object") {
+        for (const id of Object.keys(o.prices)) {
+          const list = o.prices[id];
+          if (!Array.isArray(list) || !T.en.prices || !T.en.prices[id]) continue;
+          list.forEach((v, i) => {
+            if (typeof v !== "string" || !SC_PRICE_RE.test(v)) return;
+            for (const L of Object.keys(T)) if (T[L].prices && T[L].prices[id] && T[L].prices[id][i]) T[L].prices[id][i].v = v;
+          });
+        }
       }
       for (const m of EDITABLE_TEXT_MAPS) {
         if (!o[m] || typeof o[m] !== "object") continue;
@@ -3925,7 +3940,10 @@ function App() {
     className: "hero-logo",
     src: LOGO_SRC,
     alt: "Salty Cowboy Bali",
-    onClick: () => setScreen("activity")
+    onClick: () => {
+      setScreen("category");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }), /*#__PURE__*/React.createElement("div", {
     className: "hero-title"
   }, t.heroTitle1 + " " + t.heroTitle2), /*#__PURE__*/React.createElement("div", {

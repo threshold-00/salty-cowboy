@@ -508,7 +508,8 @@ has('en igLink/airbnbLink keys', 'igLink: "Instagram",\n    airbnbLink: "Airbnb 
 has('id igLink/airbnbLink keys', 'igLink: "Instagram",\n    airbnbLink: "Daftar Airbnb",');
 has('ru igLink/airbnbLink keys', 'igLink: "Instagram",\n    airbnbLink: "Объявления на Airbnb",');
 has('both external links open in a new tab with noopener/noreferrer, not a same-tab navigation', 'target: "_blank",\n    rel: "noopener noreferrer"\n  }, t.igLink)', 1);
-has('clicking the Salty Cowboy logo takes the user back to the activity selection screen from any step, same setScreen("activity") call the Step 2 back-link already uses, no field resets - consistent with that existing back-link\'s behaviour', 'alt: "Salty Cowboy Bali",\n    onClick: () => setScreen("activity")');
+// SUPERSEDED 20 Dec 2026 (LOGO-HOME, Ro): the logo went to the activity list (setScreen("activity")); it now goes to the main (category) screen.
+has('clicking the Salty Cowboy logo goes back to the main screen (the three categories) from any step and scrolls to the top, no field resets (20 Dec 2026 LOGO-HOME, Ro)', 'alt: "Salty Cowboy Bali",\n    onClick: () => {\n      setScreen("category");\n      window.scrollTo({ top: 0, behavior: "smooth" });\n    }');
 has('.copy-btn ("Copy message") is regular weight, not the earlier semibold 600', '.copy-btn { margin-top: 10px; width: auto; padding: 10px 20px; border-radius: 12px; border: 1px solid var(--earth); background: #fff; color: var(--earth); font-family: var(--display); font-size: 14px; font-weight: 400;');
 has('confirm-summary border 1px + 18.5 padding', '.confirm-summary {\n  background: #fff;\n  border: 1px solid var(--fog);\n  border-radius: 14px;\n  padding: 18.5px;');
 has('copy-box now carries the card look (was bare)', '.copy-box { margin: 8px 0 22px; text-align: left; background: #f7f7f7; border: 1px solid #dcdcdc; border-radius: 12px; padding: 15px; }');
@@ -1418,6 +1419,9 @@ has('draft preview loads the draft before rendering', 'if (SC_PREVIEW === "draft
 has('CONTENT_API constant present (empty until the Worker is deployed is allowed)', 'const CONTENT_API = "');
 has('CONTENT_API points at the deployed admin Worker (20 Dec 2026 ADMIN-SWITCH-ON)', 'const CONTENT_API = "https://salty-cowboy-admin.rowenabaulch.workers.dev";');
 has('preview mode exposes setContent so the tap-to-edit admin page re-renders edits in place (20 Dec 2026 ADMIN-TAP-EDIT)', 'setContent: function (c) {');
+has('prices are editable from the admin page: snapshot lists every English price (20 Dec 2026 ADMIN-PRICES)', 'for (const id of Object.keys(T.en.prices || {})) text.en.prices[id] = T.en.prices[id].map(p => p.v);');
+has('an edited price must look like "IDR 1,600,000", or it is ignored, so a bad value can never break the totals that parse it', 'const SC_PRICE_RE = /^IDR \\d{1,3}(,\\d{3})*$/;');
+has('an edited price applies to every language, so a Russian or Bahasa customer pays the same', 'for (const L of Object.keys(T)) if (T[L].prices && T[L].prices[id] && T[L].prices[id][i]) T[L].prices[id][i].v = v;');
 has('setContent resets to the defaults before laying the edits on top', 'applyContentOverrides(SC_DEFAULTS);\n      applyContentOverrides(c);\n      renderApp();');
 
 // ─── Report ──────────────────────────────────────────────────────────────

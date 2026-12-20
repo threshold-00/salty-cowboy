@@ -39,7 +39,13 @@ if (content) {
   for (const [lang, o] of Object.entries(content.text || {})) {
     if (!['en', 'id', 'ru'].includes(lang)) { problems.push('unknown language ' + lang); continue; }
     for (const [k, v] of Object.entries(o)) {
-      if (TEXT_KEYS.includes(k)) checkText(lang + '.' + k, v);
+      if (k === 'prices' && lang === 'en') {
+        for (const [id, list] of Object.entries(v)) {
+          if (!IDS.includes(id)) problems.push('prices for unknown activity "' + id + '"');
+          if (!Array.isArray(list)) { problems.push('prices for ' + id + ' is not a list'); continue; }
+          list.forEach((pv, i) => { if (typeof pv !== 'string' || !/^IDR \d{1,3}(,\d{3})*$/.test(pv)) problems.push('price ' + (i + 1) + ' for ' + id + ' is not like "IDR 1,600,000": ' + pv); });
+        }
+      } else if (TEXT_KEYS.includes(k)) checkText(lang + '.' + k, v);
       else if (TEXT_MAPS.includes(k)) {
         for (const [id, s] of Object.entries(v)) {
           if (!(k === 'categories' ? CATS : IDS).includes(id)) problems.push(lang + '.' + k + ' names an unknown "' + id + '"');

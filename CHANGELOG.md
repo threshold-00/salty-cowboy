@@ -2,6 +2,28 @@
 
 All notable changes to the Salty Cowboy booking engine, most recent first.
 
+## 20 Dec 2026 - Admin page: prices, text live straight away, preview, logo goes home (ADMIN-PRICES, ADMIN-TEXT-LIVE, LOGO-HOME)
+
+Ro's requests: "we cant change the prices", "i dont have to approve copy and text changes", "have a
+preview + save function and make the top bar obvious that they're in admin mode", and "the logo should
+take user back to main screen".
+
+- Prices on each activity card are tappable in the admin page. The new price is typed in rupiah and
+  saved as "IDR 1,700,000". It changes the card, the booking total and the WhatsApp message, in all
+  three languages. Stored in content.js as `text.en.prices[id]` (the whole list for that activity).
+  Anything that is not shaped like "IDR 1,600,000" is ignored by the page and refused by
+  content-check.js. Prices written inside descriptions (for example Group Clinic's) and the photographer
+  add-on are not changed by this, and Simone's Google Sheet is not updated automatically.
+- Text changes go live as soon as they are saved: the Worker commits them straight to main. Photos and
+  prices still go into the pull request for Ro. The draft is rebuilt on top of main on every save, so
+  its pull request only ever shows photos and prices. If a save leaves nothing waiting, the pull
+  request is closed.
+- The admin page's top bar is orange with an "Admin mode" label. A Preview button shows the page
+  exactly as customers will see it, with no outlines, and the button says "Save" instead of "Send to Ro".
+- The logo goes to the main screen (the three categories) and scrolls to the top. It used to go to the
+  activity list.
+- No offering data changed, so no sheet update.
+
 ## 20 Dec 2026 - Admin page redesigned: tap to edit on the booking page itself (ADMIN-TAP-EDIT)
 
 Ro's request: the form list was too hard for Simone on a phone. She should see the booking page, tap
