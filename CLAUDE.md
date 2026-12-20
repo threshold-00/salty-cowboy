@@ -151,7 +151,7 @@ Worker, **Ro approves before anything is live**, and all three languages edited 
   these, so keep the `SC_PRICE_RE` shape check. This makes the "prices are not editable" line above
   out of date for card prices; the photographer add-on and prices inside descriptions are still code or text.
 - **Analytics page (20 Dec 2026 ADMIN-ANALYTICS):** the admin menu's Analytics reads the booking log
-  through the Worker (`/api/analytics`), which calls the log's Apps Script `doGet` with
+  through the Worker (`/api/analytics`, setup code for any editor), which calls the log's Apps Script `doGet` with
   `key = HMAC(SESSION_SECRET, "salty-cowboy-analytics-v1")`. The repo's `Code.gs` keeps the placeholder
   `'__ANALYTICS_KEY__'`; never commit a real key. `LOG_ENDPOINT` in `wrangler.toml` must match
   `index.html`'s. `doGet` returns no ages, weights, notes or names.

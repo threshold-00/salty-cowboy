@@ -2,6 +2,12 @@
 
 All notable changes to the Salty Cowboy booking engine, most recent first.
 
+## 20 Dec 2026 - Analytics setup button for every editor (ADMIN-ANALYTICS-FIX)
+
+Ro saw "Ro needs to switch this on once" instead of the setup button: the button was shown only to the
+login named exactly "Ro" in EDITORS. Any logged-in editor now gets "Copy setup code"; the key only
+reads what the Analytics page already shows them.
+
 ## 20 Dec 2026 - Admin page: rules for all rides (ADMIN-RULES)
 
 Ro's request: let Simone make universal changes, "for instance, rider weight", that apply across all

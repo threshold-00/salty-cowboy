@@ -55,8 +55,10 @@ export default {
           return json(await analytics(env), 200, { ...cors, "Cache-Control": "no-store" });
         }
         case "GET /api/analytics-setup": {
-          const who = await requireEditor(request, env);
-          if (who !== "Ro") throw new HttpError(403, "Only Ro can set this up.");
+          // Any editor: the key only reads what /api/analytics already shows them, and only the
+          // owner of the booking log spreadsheet can paste it anywhere useful. (It was Ro-only by
+          // login name, which hid the button from Ro when the name in EDITORS was spelled differently.)
+          await requireEditor(request, env);
           return json(await analyticsSetup(env), 200, { ...cors, "Cache-Control": "no-store" });
         }
         default: return json({ error: "Not found" }, 404, cors);

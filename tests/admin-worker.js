@@ -182,16 +182,13 @@ const env = {
   check('analytics needs a login', (await call('GET', '/api/analytics')).status === 401);
   const a0 = await call('GET', '/api/analytics', null, token);
   check('before the setup code is pasted, analytics asks for setup', a0.status === 200 && a0.body.setup === true, a0.body);
-  check('only Ro can get the setup code', (await call('GET', '/api/analytics-setup', null, token)).status === 403);
-  env.EDITORS += ',Ro:ro-pass-3';
-  const ro = (await call('POST', '/api/login', { password: 'ro-pass-3' })).body.token;
-  const setup = await call('GET', '/api/analytics-setup', null, ro);
+  check('the setup code needs a login', (await call('GET', '/api/analytics-setup')).status === 401);
+  const setup = await call('GET', '/api/analytics-setup', null, token);
   const m = /ANALYTICS_KEY = '([^']+)'/.exec(setup.body.code || '');
   check('the setup code has the key filled in', setup.status === 200 && m && m[1].length > 20 && m[1] !== '__ANALYTICS_KEY__', setup.body);
   global.ANALYTICS_KEY = m && m[1];
   const a1 = await call('GET', '/api/analytics', null, token);
   check('after setup, analytics returns the log rows', a1.status === 200 && a1.body.rows.length === 1 && a1.body.rows[0][1] === 'beach', a1.body);
-  env.EDITORS = 'Simone:horse-pass-1,Chloe:pony-pass-2';
 
   const removed = await call('GET', '/api/draft', null, token);
   env.EDITORS = 'Chloe:pony-pass-2';

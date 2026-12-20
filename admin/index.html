@@ -811,11 +811,7 @@
     box.innerHTML = "";
     var card = el("div", { class: "an-card" });
     card.appendChild(el("h3", { text: "Analytics needs a one-time setup" }));
-    if (S.editor !== "Ro") {
-      card.appendChild(el("p", { class: "note", text: "Ro needs to switch this on once. Nothing for you to do." }));
-      box.appendChild(card);
-      return;
-    }
+    card.appendChild(el("p", { class: "note", text: "Done once, by whoever owns the booking log spreadsheet (Ro)." }));
     var code = null;
     var btn = el("button", { class: "btn btn--ok", type: "button", text: "Getting the setup code…", disabled: "disabled" });
     card.appendChild(el("ol", {}, [
