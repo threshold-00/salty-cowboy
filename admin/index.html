@@ -705,7 +705,9 @@
     engine.categories.forEach(function (c) { var f = "photo|cat|" + c; if (!(f in S.defaults)) S.defaults[f] = ""; });
     start();
   });
-  frame.src = "../?preview=1";
+  // Cache-buster: GitHub Pages lets browsers keep index.html for 10 minutes, and a stale copy
+  // without CONTENT_API makes this page say it is not switched on.
+  frame.src = "../?preview=1&t=" + Date.now();
 })();
 </script>
 </body>
