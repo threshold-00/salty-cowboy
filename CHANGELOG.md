@@ -2,6 +2,24 @@
 
 All notable changes to the Salty Cowboy booking engine, most recent first.
 
+## 20 Dec 2026 - Admin page redesigned: tap to edit on the booking page itself (ADMIN-TAP-EDIT)
+
+Ro's request: the form list was too hard for Simone on a phone. She should see the booking page, tap
+what she wants to change, and change the text or the photo. English only.
+
+- The admin page now shows the real booking page. Everything that can be changed has an orange dotted
+  outline. Tapping it opens a panel at the bottom: a text box for text (the phone keyboard's microphone
+  works there), or "Choose a new photo" for a photo. Changed things turn green. "Send to Ro" sends them
+  all as one pull request, as before, and nothing reaches customers until Ro merges it.
+- English only. Bahasa and Russian keep their current text when the English changes.
+- Simone can still move around the page as a customer would (the buttons work as normal), so she can
+  reach every activity's own page and its photos.
+- The page heading is edited as one line. Long dashes typed in are turned into commas. Spaces around
+  the password are ignored at login.
+- Photo crop position, which the old page offered, is not on the new one: a new card photo starts
+  centred.
+- No offering data changed, so no sheet update.
+
 ## 20 Dec 2026 - Admin page switched on (ADMIN-SWITCH-ON)
 
 Ro's request: switch on the photo and text editor built on 29 Nov so Simone can edit from her phone.
