@@ -2,6 +2,13 @@
 
 All notable changes to the Salty Cowboy booking engine, most recent first.
 
+## 20 Dec 2026 - Admin login: Show / Hide the password (ADMIN-SHOW-PASSWORD)
+
+Ro's request: let people see the letters while typing the password. The admin login's password box has a
+"Show" button that switches it to plain text ("Hide" switches it back). Logging in always turns it back
+into a password field first, so the phone still offers to save the password. Admin page only; the
+booking page is unchanged.
+
 ## 20 Dec 2026 - Admin login: phones can save the password (ADMIN-SAVE-PASSWORD)
 
 Ro's request: let Simone and Chloe save their password. The login form now has a fixed, hidden username
