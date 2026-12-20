@@ -28,6 +28,10 @@ function respond(status, body, raw) {
 global.fetch = async (url, opts = {}) => {
   const u = new URL(url);
   const method = opts.method || 'GET';
+  if (u.hostname === 'script.google.com') {
+    if (u.searchParams.get('key') !== global.ANALYTICS_KEY) return respond(200, { error: 'not allowed' });
+    return respond(200, { columns: ['ts_server', 'activity_id'], rows: [['2026-12-01T00:00:00.000Z', 'beach']] });
+  }
   if (u.hostname === 'ntfy.sh') { pushes.push({ title: opts.headers.Title, click: opts.headers.Click }); return respond(200, {}); }
   const body = opts.body ? JSON.parse(opts.body) : null;
   const p = u.pathname.replace('/repos/threshold-00/salty-cowboy', '');
@@ -59,6 +63,7 @@ global.fetch = async (url, opts = {}) => {
     refs[body.branch] = makeCommit({ ...files, [m[1]]: b }, refs[body.branch], body.message);
     return respond(200, { content: { sha: b }, commit: { sha: refs[body.branch] } });
   }
+  if (method === 'GET' && p === '/contents/apps-script/Code.gs') return respond(200, null, "var ANALYTICS_KEY = '__ANALYTICS_KEY__';\n");
   if (method === 'GET' && (m = p.match(/^\/contents\/(.+)$/))) {
     const files = filesAt(u.searchParams.get('ref'));
     const s = files && files[m[1]];
@@ -72,7 +77,8 @@ global.fetch = async (url, opts = {}) => {
 const env = {
   REPO: 'threshold-00/salty-cowboy', BASE_BRANCH: 'main', DRAFT_BRANCH: 'content-draft',
   SITE_URL: 'https://book.saltycowboybali.com', ALLOWED_ORIGINS: 'https://book.saltycowboybali.com',
-  GITHUB_TOKEN: 'test', EDITORS: 'Simone:horse-pass-1,Chloe:pony-pass-2', SESSION_SECRET: 'a-long-test-secret-value', NTFY_TOPIC: 'sc-test'
+  GITHUB_TOKEN: 'test', EDITORS: 'Simone:horse-pass-1,Chloe:pony-pass-2', SESSION_SECRET: 'a-long-test-secret-value', NTFY_TOPIC: 'sc-test',
+  LOG_ENDPOINT: 'https://script.google.com/macros/s/test/exec'
 };
 
 (async () => {
@@ -167,6 +173,21 @@ const env = {
   check('discard closes the PR and deletes the branch', disc.status === 200 && pulls[1].state === 'closed' && !refs['content-draft']);
   const d2 = await call('GET', '/api/draft', null, token);
   check('after discard the editor sees live content again, text kept', d2.body.pr === null && d2.body.content.text.en.heroSub === 'Hi' && !d2.body.content.photos);
+
+  // Analytics
+  check('analytics needs a login', (await call('GET', '/api/analytics')).status === 401);
+  const a0 = await call('GET', '/api/analytics', null, token);
+  check('before the setup code is pasted, analytics asks for setup', a0.status === 200 && a0.body.setup === true, a0.body);
+  check('only Ro can get the setup code', (await call('GET', '/api/analytics-setup', null, token)).status === 403);
+  env.EDITORS += ',Ro:ro-pass-3';
+  const ro = (await call('POST', '/api/login', { password: 'ro-pass-3' })).body.token;
+  const setup = await call('GET', '/api/analytics-setup', null, ro);
+  const m = /ANALYTICS_KEY = '([^']+)'/.exec(setup.body.code || '');
+  check('the setup code has the key filled in', setup.status === 200 && m && m[1].length > 20 && m[1] !== '__ANALYTICS_KEY__', setup.body);
+  global.ANALYTICS_KEY = m && m[1];
+  const a1 = await call('GET', '/api/analytics', null, token);
+  check('after setup, analytics returns the log rows', a1.status === 200 && a1.body.rows.length === 1 && a1.body.rows[0][1] === 'beach', a1.body);
+  env.EDITORS = 'Simone:horse-pass-1,Chloe:pony-pass-2';
 
   const removed = await call('GET', '/api/draft', null, token);
   env.EDITORS = 'Chloe:pony-pass-2';

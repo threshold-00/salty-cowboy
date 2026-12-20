@@ -2,6 +2,26 @@
 
 All notable changes to the Salty Cowboy booking engine, most recent first.
 
+## 20 Dec 2026 - Admin page: menu and Analytics page (ADMIN-ANALYTICS)
+
+Ro's request: "can you include a hamburger menu to include an analytics pages".
+
+- The orange admin bar has a menu button: Edit the booking page, Analytics, Log out.
+- Analytics reads the booking log (the Apps Script sheet every Send click already writes to) and shows,
+  for the last 30 days, 90 days, 12 months or all time: number of booking requests, people, value
+  requested and average request; requests by activity (with value and people); by month sent; which day
+  of the week people want; site language; outcome, if Simone fills that column in; the latest 10.
+  These are requests sent to WhatsApp, not confirmed bookings, and the page says so.
+- The log is read through the admin Worker (`/api/analytics`, any logged-in editor). The Apps Script
+  gains a `doGet` that answers only with a key derived from the Worker's SESSION_SECRET, and only with
+  date, activity, length, dates, people, price, language, photographer and outcome: no ages, weights,
+  notes or names. The repo copy of Code.gs has a placeholder key and answers nobody. Ro gets the copy
+  with the key filled in from the Analytics page ("Copy setup code", Ro only), pastes it into Apps
+  Script and updates the EXISTING deployment to a new version. Changing SESSION_SECRET means doing that
+  again.
+- There is no page-view tracking on the site, so visits and drop-off are not shown.
+- No offering data changed, so no sheet update.
+
 ## 20 Dec 2026 - Admin page: prices, text live straight away, preview, logo goes home (ADMIN-PRICES, ADMIN-TEXT-LIVE, LOGO-HOME)
 
 Ro's requests: "we cant change the prices", "i dont have to approve copy and text changes", "have a
