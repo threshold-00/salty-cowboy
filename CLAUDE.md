@@ -124,6 +124,9 @@ Worker, **Ro approves before anything is live**, and all three languages edited 
   Both turn off the booking log and never open WhatsApp.
 - **`CONTENT_API`** in `index.html` is the Worker's address. Empty means not set up: the live site is
   unaffected, the admin page says it is not switched on yet, and `?preview=draft` shows live content.
+  **Switched on 20 Dec 2026 (ADMIN-SWITCH-ON):** the Worker is `https://salty-cowboy-admin.rowenabaulch.workers.dev`,
+  on Ro's Cloudflare account (the RealDays one). The admin page is `https://book.saltycowboybali.com/admin/`
+  (the custom domain is live and `CNAME` is in the repo, despite the older "not active" note above).
 - **Tests:** `tests/content-check.js` validates `content.js` (shape, known keys, no em-dashes, every photo
   exists) and runs in CI on every pull request, so a bad draft shows a red cross before Ro merges.
   `tests/admin-worker.js` runs the Worker against a fake GitHub. Both run in CI.

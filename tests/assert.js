@@ -1416,6 +1416,7 @@ has('overrides are wrapped so a bad content.js can never stop the page', 'consol
 has('previews never open WhatsApp', 'window.alert("Preview only. On the live site this opens WhatsApp with the booking.");');
 has('draft preview loads the draft before rendering', 'if (SC_PREVIEW === "draft") loadDraftContent().then(renderApp);\nelse renderApp();');
 has('CONTENT_API constant present (empty until the Worker is deployed is allowed)', 'const CONTENT_API = "');
+has('CONTENT_API points at the deployed admin Worker (20 Dec 2026 ADMIN-SWITCH-ON)', 'const CONTENT_API = "https://salty-cowboy-admin.rowenabaulch.workers.dev";');
 
 // ─── Report ──────────────────────────────────────────────────────────────
 const passed = results.filter(r => r.pass).length;
