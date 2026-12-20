@@ -2,6 +2,11 @@
 
 All notable changes to the Salty Cowboy booking engine, most recent first.
 
+## 20 Dec 2026 - Admin bar: who is logged in, text on the right (ADMIN-WHO)
+
+Ro's request: the orange admin bar now shows the name of the person logged in (Simone, Chloe or Ro) at
+the far right, and the hint text beside the mode tag is right-aligned. Admin page only.
+
 ## 20 Dec 2026 - Admin login: Show / Hide the password (ADMIN-SHOW-PASSWORD)
 
 Ro's request: let people see the letters while typing the password. The admin login's password box has a
