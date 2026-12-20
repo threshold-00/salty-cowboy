@@ -232,7 +232,7 @@ async function readDraft(env) {
 function validateContent(content) {
   if (!content || typeof content !== "object" || Array.isArray(content)) throw new HttpError(400, "The changes were not in the expected shape.");
   const keys = Object.keys(content);
-  if (keys.some(k => k !== "text" && k !== "photos")) throw new HttpError(400, "The changes were not in the expected shape.");
+  if (keys.some(k => k !== "text" && k !== "photos" && k !== "rules")) throw new HttpError(400, "The changes were not in the expected shape.");
   const walk = (v, depth) => {
     if (depth > 6) throw new HttpError(400, "The changes were not in the expected shape.");
     if (typeof v === "string") {
@@ -247,7 +247,7 @@ function validateContent(content) {
 }
 
 // Text goes live as soon as it is saved (20 Dec 2026 ADMIN-TEXT-LIVE, Ro: "i dont have to
-// approve copy and text changes"). Photos and prices still wait for Ro: they are what the
+// approve copy and text changes"). Photos, prices and the rules for all rides still wait for Ro: they are what the
 // draft pull request holds. Prices sit in text.en.prices, so they are taken out of the
 // live text and kept as they are on main.
 function withLiveText(live, content) {
@@ -261,6 +261,7 @@ function withLiveText(live, content) {
   }
   if (Object.keys(text).length) out.text = text;
   if (live.photos) out.photos = live.photos;
+  if (live.rules) out.rules = live.rules;
   return out;
 }
 // Same JSON whatever order the keys are in.
@@ -349,7 +350,7 @@ async function save(request, env, who) {
   const contentBlob = await ghJson(env, "POST", "/git/blobs", { content: fileText, encoding: "utf-8" });
   tree.push({ path: CONTENT_PATH, mode: "100644", type: "blob", sha: contentBlob.sha });
   const newTree = await ghJson(env, "POST", "/git/trees", { base_tree: mainCommit.tree.sha, tree });
-  const message = "Content: " + (summary || "photo and price changes") + " (" + who + ", from /admin/)";
+  const message = "Content: " + (summary || "photo, price and rule changes") + " (" + who + ", from /admin/)";
   const parents = draftHead && draftHead !== main.object.sha ? [draftHead, main.object.sha] : [main.object.sha];
   const commit = await ghJson(env, "POST", "/git/commits", { message, tree: newTree.sha, parents });
   if (pr) {
@@ -361,13 +362,13 @@ async function save(request, env, who) {
   }
 
   const previewUrl = (env.SITE_URL || "") + "/?preview=draft";
-  const line = "**" + who + "**: " + (summary || "photo and price changes") + (uploads.length ? " (" + uploads.length + " new photo" + (uploads.length === 1 ? "" : "s") + ")" : "");
+  const line = "**" + who + "**: " + (summary || "photo, price and rule changes") + (uploads.length ? " (" + uploads.length + " new photo" + (uploads.length === 1 ? "" : "s") + ")" : "");
   if (!pr) {
     const created = await ghJson(env, "POST", "/pulls", {
-      title: "Photo and price changes from the admin page",
+      title: "Photo, price and rule changes from the admin page",
       head: env.DRAFT_BRANCH,
       base: env.BASE_BRANCH,
-      body: "Photo and price changes made at /admin/. Text changes go live straight away and are not in here. Nothing in here is live until this is merged.\n\n" +
+      body: "Photo, price and rule changes made at /admin/. Text changes go live straight away and are not in here. Nothing in here is live until this is merged.\n\n" +
         "Preview: " + previewUrl + "\n\n" +
         "Merge to publish. Close to throw the changes away.\n\n" + line
     });
@@ -375,7 +376,7 @@ async function save(request, env, who) {
   } else {
     await ghJson(env, "POST", "/issues/" + pr.number + "/comments", { body: line });
   }
-  await notify(env, who + " saved photo or price changes", (summary || "Photo and price changes") + ". Waiting for your approval.", pr.url);
+  await notify(env, who + " saved photo, price or rule changes", (summary || "Photo, price and rule changes") + ". Waiting for your approval.", pr.url);
   return { ok: true, live: wentLive, pr, sha: contentBlob.sha };
 }
 

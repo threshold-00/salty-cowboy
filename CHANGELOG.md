@@ -2,6 +2,27 @@
 
 All notable changes to the Salty Cowboy booking engine, most recent first.
 
+## 20 Dec 2026 - Admin page: rules for all rides (ADMIN-RULES)
+
+Ro's request: let Simone make universal changes, "for instance, rider weight", that apply across all
+the rides, plus any other universal rules.
+
+- A new "Rules for all rides" screen in the admin menu, with four rules and a plus/minus for each:
+  max rider weight (78kg), where heavier riders start (above 70kg), how many heavier riders per booking
+  (2) and riders per guided ride (5, Beach & Rice Field Ride and Insta Ride). It shows what customers
+  will read with the new numbers before saving.
+- The rules drive the weight check (`weightBucket`), the heavier-rider cap (`tooManyHeavy`), the guided
+  rides' group size, both WhatsApp weight lines, and every sentence that states them (`introRides`, the
+  weight labels and warnings, `bookingForOtherNote`, `riderInfoWeightBody`, and the beach, insta and
+  dressage group lines), in all three languages. `ruleText` rewrites the default numbers in those
+  sentences only, from their original wording each time.
+- Stored as `rules` in content.js. Rule changes wait for Ro like photos and prices; the Worker keeps them
+  out of what goes live straight away. A rules object with any value out of range is ignored as a whole
+  by the page and refused by content-check.js.
+- Not covered: the Horse Whisperer minimum age (one activity, not all rides), photoshoot and lesson
+  group sizes, time slots. Russian word endings after a changed number ("2 наездника" vs "5
+  наездников") are not adjusted. Simone's Google Sheet does not update by itself.
+
 ## 20 Dec 2026 - Admin page: menu and Analytics page (ADMIN-ANALYTICS)
 
 Ro's request: "can you include a hamburger menu to include an analytics pages".

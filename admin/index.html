@@ -85,6 +85,18 @@
     .an-card ol { margin: 0 0 12px; padding-left: 20px; font-size: 14px; }
     .an-card ol li { margin-bottom: 6px; }
     .an-empty { text-align: center; color: var(--muted); padding: 40px 16px; }
+    .rule { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 0; }
+    .rule + .rule { border-top: 1px solid var(--line); }
+    .rule .name { font-weight: 600; font-size: 15px; }
+    .rule .why { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+    .rule .was { grid-column: 1 / -1; color: var(--ok); font-size: 13px; font-weight: 500; }
+    .stepper { display: inline-flex; align-items: center; gap: 6px; }
+    .stepper button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: #fff; font-size: 20px; cursor: pointer; }
+    .stepper button[disabled] { opacity: .3; cursor: default; }
+    .stepper output { min-width: 58px; text-align: center; font-size: 18px; font-weight: 600; }
+    .rules-preview { background: var(--panel); border-radius: 10px; padding: 10px 12px; font-size: 14px; margin: 8px 0 0; }
+    .rules-actions { display: flex; gap: 10px; align-items: center; }
+    .rules-actions .btn { flex: none; }
     .shell.previewing .topbar .mode { color: var(--ink); }
     .frame-wrap { flex: 1; min-height: 0; display: flex; justify-content: center; background: var(--panel); }
     .frame-wrap iframe { width: 100%; max-width: 480px; height: 100%; border: 0; background: #fff; }
@@ -133,11 +145,13 @@
     </div>
     <div id="menu" class="menu hidden" role="menu">
       <button type="button" role="menuitem" data-view="edit">Edit the booking page</button>
+      <button type="button" role="menuitem" data-view="rules">Rules for all rides</button>
       <button type="button" role="menuitem" data-view="analytics">Analytics</button>
       <button type="button" role="menuitem" id="logout">Log out</button>
     </div>
     <div class="frame-wrap" id="editView"><iframe id="frame" title="Booking page"></iframe></div>
     <div class="analytics hidden" id="analyticsView"></div>
+    <div class="analytics hidden" id="rulesView"></div>
     <div class="bottombar" id="editBar">
       <span class="count" id="changeCount">No changes yet</span>
       <button class="btn btn--ghost" type="button" id="previewBtn">Preview</button>
@@ -247,6 +261,8 @@
     });
     var cats = photos.categories || {};
     Object.keys(cats).forEach(function (c) { if (cats[c]) into["photo|cat|" + c] = cats[c]; });
+    var rules = (content && content.rules) || {};
+    Object.keys(rules).forEach(function (k) { if (typeof rules[k] === "number") into["rule|" + k] = rules[k]; });
     return into;
   }
   // Only what differs from the engine's own defaults goes into content.js.
@@ -261,6 +277,7 @@
       if (values[f] === S.defaults[f]) return;
       var p = f.split("|");
       if (p[0] === "price") return;
+      if (p[0] === "rule") { put(["rules", p[1]], values[f]); return; }
       if (p[0] === "text") put(["text"].concat(p.slice(1)), values[f]);
       else if (p[1] === "cat") put(["photos", "categories", p[2]], values[f]);
       else if (p[3] !== "gallery") put(["photos", "activities", p[2], p[3]], values[f]);
@@ -316,8 +333,8 @@
     $("saveBtn").disabled = !n;
     if (S.view !== "edit") return;
     $("statusLine").textContent = S.preview ? "Tap Back to editing to change more." : S.pr
-      ? "Text goes live when you save. Saved photos and prices are waiting for Ro."
-      : "Text goes live when you save. Photos and prices wait for Ro.";
+      ? "Text goes live when you save. Saved photos, prices and rules are waiting for Ro."
+      : "Text goes live when you save. Photos, prices and rules wait for Ro.";
   }
 
   // Marks what can be edited: English text by matching what is on screen,
@@ -561,8 +578,8 @@
   }
 
   // ─── Sending to Ro ─────────────────────────────────────────────────────────
-  function save() {
-    var btn = $("saveBtn");
+  function save(viaBtn) {
+    var btn = viaBtn && viaBtn.nodeType ? viaBtn : $("saveBtn");
     btn.disabled = true;
     btn.textContent = "Saving…";
     var count = changedFields().filter(function (f) { return f !== H2 || S.values[H1] === S.baseline[H1]; }).length;
@@ -588,8 +605,8 @@
       S.baseSha = d.sha;
       S.pr = d.pr;
       applyToPage();
-      toast(d.live && d.pr ? "Saved. Your text is live in about a minute. Photos and prices wait for Ro to approve."
-        : d.pr ? "Saved. Photos and prices go live once Ro approves them."
+      toast(d.live && d.pr ? "Saved. Your text is live in about a minute. Photos, prices and rules wait for Ro to approve."
+        : d.pr ? "Saved. Photos, prices and rules go live once Ro approves them."
         : "Saved. It's live on the booking page in about a minute.");
     }).catch(function (e) {
       if (e.status === 401) { showLogin("Please log in again. Your changes are still here."); return; }
@@ -597,6 +614,8 @@
     }).then(function () {
       btn.textContent = "Save";
       btn.disabled = !changedFields().length;
+      $("saveBtn").disabled = !changedFields().length;
+      if (S.view === "rules") renderRules();
     });
   }
 
@@ -653,7 +672,7 @@
     $("app").classList.add("hidden");
     showLogin();
   });
-  $("saveBtn").addEventListener("click", save);
+  $("saveBtn").addEventListener("click", function () { save(); });
   // Preview: the page exactly as customers will see it, with no outlines, and taps work normally.
   function setPreview(on) {
     S.preview = on;
@@ -684,7 +703,8 @@
     var edit = v === "edit";
     $("editView").classList.toggle("hidden", !edit);
     $("editBar").classList.toggle("hidden", !edit);
-    $("analyticsView").classList.toggle("hidden", edit);
+    $("analyticsView").classList.toggle("hidden", v !== "analytics");
+    $("rulesView").classList.toggle("hidden", v !== "rules");
     Array.prototype.forEach.call(document.querySelectorAll("#menu [data-view]"), function (b) { b.classList.toggle("current", b.getAttribute("data-view") === v); });
     if (edit) {
       $("app").classList.toggle("previewing", S.preview);
@@ -693,10 +713,68 @@
       return;
     }
     $("app").classList.remove("previewing");
+    if (v === "rules") {
+      $("modeTag").textContent = "Rules";
+      $("hintLine").textContent = "Change a rule once, every ride follows.";
+      $("statusLine").textContent = "Ro approves rule changes before customers see them.";
+      renderRules();
+      return;
+    }
     $("modeTag").textContent = "Analytics";
     $("hintLine").textContent = "Booking requests from the site.";
     $("statusLine").textContent = "Requests, not confirmed bookings. Simone confirms on WhatsApp.";
     loadAnalytics();
+  }
+
+  // ─── Rules for all rides (20 Dec 2026 ADMIN-RULES) ─────────────────────────
+  // Same limits as cleanRules in index.html, which ignores the whole set if one is out of range.
+  var RULES_UI = [
+    { k: "weightMax", name: "Max rider weight", unit: "kg", why: "Heavier riders can't book a ride. Shown with clothes on.", min: function () { return Math.max(40, getRule("heavyFrom")); }, max: function () { return 150; } },
+    { k: "heavyFrom", name: "Heavier riders start above", unit: "kg", why: "Riders above this need one of the horses that carry more.", min: function () { return 30; }, max: function () { return getRule("weightMax"); } },
+    { k: "maxHeavy", name: "Heavier riders per booking", unit: "", why: "How many horses can carry the heavier riders.", min: function () { return 0; }, max: function () { return getRule("maxRiders"); } },
+    { k: "maxRiders", name: "Riders per ride", unit: "", why: "Most people on one guided ride (Beach & Rice Field, Insta).", min: function () { return Math.max(1, getRule("maxHeavy")); }, max: function () { return 10; } }
+  ];
+  function getRule(k) { return S.values["rule|" + k]; }
+  function renderRules() {
+    var box = $("rulesView");
+    box.innerHTML = "";
+    var card = el("div", { class: "an-card" }, [el("h3", { text: "Rules for all rides" })]);
+    RULES_UI.forEach(function (r) {
+      var f = "rule|" + r.k;
+      var v = getRule(r.k);
+      var minus = el("button", { type: "button", "aria-label": "Less", text: "\u2212", onclick: function () { setRule(r, v - 1); } });
+      var plus = el("button", { type: "button", "aria-label": "More", text: "+", onclick: function () { setRule(r, v + 1); } });
+      if (v <= r.min()) minus.setAttribute("disabled", "disabled");
+      if (v >= r.max()) plus.setAttribute("disabled", "disabled");
+      card.appendChild(el("div", { class: "rule" }, [
+        el("span", { class: "name", text: r.name }),
+        el("span", { class: "stepper" }, [minus, el("output", { text: v + (r.unit ? " " + r.unit : "") }), plus]),
+        el("span", { class: "why", text: r.why }),
+        S.values[f] !== S.baseline[f] ? el("span", { class: "was", text: "Changed from " + S.baseline[f] + (r.unit ? " " + r.unit : "") + ". Not saved yet." }) : null
+      ]));
+    });
+    box.appendChild(card);
+    var lines = [];
+    try { lines = frame.contentWindow.SC_ENGINE.rulesPreview(); } catch (e) {}
+    if (lines.length) {
+      var prev = el("div", { class: "an-card" }, [el("h3", { text: "What customers will read" })]);
+      lines.forEach(function (t) { prev.appendChild(el("p", { class: "rules-preview", text: t.replace(/\*\*/g, "") })); });
+      prev.appendChild(el("p", { class: "note", text: "Every sentence that states these rules changes with them, in all three languages. The weight check and the WhatsApp message use them too. Simone's Google Sheet does not change by itself." }));
+      box.appendChild(prev);
+    }
+    var n = changedFields().length;
+    var btn = el("button", { class: "btn", type: "button", text: "Save", onclick: function () { save(btn); } });
+    if (!n) btn.setAttribute("disabled", "disabled");
+    box.appendChild(el("div", { class: "an-card rules-actions" }, [
+      el("span", { class: "note", style: "flex:1", text: n ? (n === 1 ? "1 change not saved yet" : n + " changes not saved yet") : "No changes yet" }),
+      btn
+    ]));
+  }
+  function setRule(r, v) {
+    if (v < r.min() || v > r.max()) return;
+    S.values["rule|" + r.k] = v;
+    applyToPage();
+    renderRules();
   }
 
   // ─── Analytics ─────────────────────────────────────────────────────────────
