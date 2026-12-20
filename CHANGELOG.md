@@ -2,6 +2,14 @@
 
 All notable changes to the Salty Cowboy booking engine, most recent first.
 
+## 20 Dec 2026 - Admin login: phones can save the password (ADMIN-SAVE-PASSWORD)
+
+Ro's request: let Simone and Chloe save their password. The login form now has a fixed, hidden username
+field ("Salty Cowboy editor"), which is what iPhone, Android and desktop browsers need before they offer
+to save a password, and Chrome/Android also get the password stored through the browser's own
+credential API after a successful login. A line under the form says the phone will offer to save it and
+that a login lasts 30 days on that phone (unchanged). Nothing about passwords on the Worker changed.
+
 ## 20 Dec 2026 - Admin page: rules for all rides (ADMIN-RULES)
 
 Ro's request: let Simone make universal changes, "for instance, rider weight", that apply across all

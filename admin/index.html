@@ -30,6 +30,8 @@
     body { overflow: hidden; }
     button, input, textarea { font: inherit; color: inherit; }
     .hidden { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; opacity: 0; }
+    .login .hint-save { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
 
     .loading-screen { position: fixed; inset: 0; display: grid; place-items: center; color: var(--muted); padding: 24px; text-align: center; background: var(--paper); z-index: 60; }
 
@@ -130,10 +132,14 @@
     <form id="loginForm" autocomplete="on">
       <h1>Salty Cowboy</h1>
       <p>Change the photos and text on the booking page.</p>
+      <!-- Phones and browsers only offer to save a password next to a username field. Everyone logs in
+           with a password alone, so this one is fixed and kept out of sight (20 Dec 2026 ADMIN-SAVE-PASSWORD). -->
+      <input class="sr-only" id="username" name="username" type="text" autocomplete="username" value="Salty Cowboy editor" tabindex="-1" aria-hidden="true" readonly />
       <label for="password">Password</label>
       <input id="password" name="password" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required />
       <button class="btn" type="submit">Log in</button>
       <div class="msg-error" id="loginError" role="alert"></div>
+      <p class="hint-save">Your phone will offer to save the password. You stay logged in on this phone for 30 days.</p>
     </form>
   </div>
 
@@ -659,7 +665,12 @@
   $("loginForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
     $("loginError").textContent = "";
-    request("POST", "/api/login", { password: $("password").value.trim() }).then(function (d) {
+    var typed = $("password").value.trim();
+    request("POST", "/api/login", { password: typed }).then(function (d) {
+      // Chrome and Android save it here; Safari offers on its own once the form is submitted.
+      try {
+        if (window.PasswordCredential && navigator.credentials) navigator.credentials.store(new window.PasswordCredential({ id: "Salty Cowboy editor", password: typed, name: d.editor || "Salty Cowboy editor" })).catch(function () {});
+      } catch (e) {}
       S.token = d.token;
       storage(TOKEN_KEY, d.token);
       $("password").value = "";
