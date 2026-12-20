@@ -2,6 +2,17 @@
 
 All notable changes to the Salty Cowboy booking engine, most recent first.
 
+## 20 Dec 2026 - Admin page switched on (ADMIN-SWITCH-ON)
+
+Ro's request: switch on the photo and text editor built on 29 Nov so Simone can edit from her phone.
+
+- The small helper behind the admin page is now running on Ro's Cloudflare account, and the booking page
+  knows its address, so Simone and Chloe can log in at threshold-00.github.io/salty-cowboy/admin/ once
+  Ro has added the GitHub token and their passwords.
+- Preview links in the approval pull requests point at the github.io address for now, since
+  book.saltycowboybali.com is not live yet.
+- Nothing customers see changes: content.js is still empty. No offering data changed, so no sheet update.
+
 ## 11 Dec 2026 - Heavier-rider band raised to 78kg (WEIGHT-78-TWO-HORSES)
 
 Ro: change 75kg to 78kg. The 2 horses that take heavier riders now take them up to 78kg. Riders over

@@ -1,6 +1,6 @@
 # Admin Worker setup
 
-The admin page (`book.saltycowboybali.com/admin/`) lets Simone and Chloe change photos and text on
+The admin page (`threshold-00.github.io/salty-cowboy/admin/`, later `book.saltycowboybali.com/admin/`) lets Simone and Chloe change photos and text on
 the booking page. This small Cloudflare Worker sits behind it. It checks their passwords and holds
 the GitHub access, so neither ever reaches a browser. Each save becomes a pull request on this repo.
 Nothing goes live until Ro merges it.
@@ -66,7 +66,9 @@ Put the Worker's address from step 2 into `CONTENT_API` in `index.html` (search 
 `const CONTENT_API`), copy `index.html` over `404.html`, run the tests, and push. Or ask Claude to
 do it.
 
-Then send Simone and Chloe the link `https://book.saltycowboybali.com/admin/` and their password.
+Then send Simone and Chloe the link `https://threshold-00.github.io/salty-cowboy/admin/` and their password.
+When the custom domain goes live, change `SITE_URL` in `wrangler.toml` to it and run `npx wrangler deploy`
+again, or the preview links in pull requests keep pointing at the github.io address (which still works).
 
 ## Approving changes
 
