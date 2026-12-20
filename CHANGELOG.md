@@ -2,6 +2,11 @@
 
 All notable changes to the Salty Cowboy booking engine, most recent first.
 
+## 20 Dec 2026 - Admin bar: mode tag on the right (ADMIN-MODE-RIGHT)
+
+Ro's request: the "Admin mode" / "Analytics" / "Rules" / "Preview" tag moved to the right of the orange
+bar, between the hint text and the logged-in name. The menu button stays on the left.
+
 ## 20 Dec 2026 - Admin bar: who is logged in, text on the right (ADMIN-WHO)
 
 Ro's request: the orange admin bar now shows the name of the person logged in (Simone, Chloe or Ro) at
