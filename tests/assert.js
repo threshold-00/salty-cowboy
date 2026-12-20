@@ -1417,6 +1417,8 @@ has('previews never open WhatsApp', 'window.alert("Preview only. On the live sit
 has('draft preview loads the draft before rendering', 'if (SC_PREVIEW === "draft") loadDraftContent().then(renderApp);\nelse renderApp();');
 has('CONTENT_API constant present (empty until the Worker is deployed is allowed)', 'const CONTENT_API = "');
 has('CONTENT_API points at the deployed admin Worker (20 Dec 2026 ADMIN-SWITCH-ON)', 'const CONTENT_API = "https://salty-cowboy-admin.rowenabaulch.workers.dev";');
+has('preview mode exposes setContent so the tap-to-edit admin page re-renders edits in place (20 Dec 2026 ADMIN-TAP-EDIT)', 'setContent: function (c) {');
+has('setContent resets to the defaults before laying the edits on top', 'applyContentOverrides(SC_DEFAULTS);\n      applyContentOverrides(c);\n      renderApp();');
 
 // ─── Report ──────────────────────────────────────────────────────────────
 const passed = results.filter(r => r.pass).length;

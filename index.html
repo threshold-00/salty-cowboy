@@ -1493,9 +1493,23 @@ function applyContentOverrides(c) {
   }
 }
 if (SC_PREVIEW === "1") {
+  const SC_DEFAULTS = snapshotEditable();
   window.SC_ENGINE = {
     api: CONTENT_API,
-    defaults: snapshotEditable(),
+    defaults: SC_DEFAULTS,
+    // The tap-to-edit admin page (20 Dec 2026 ADMIN-TAP-EDIT) calls this after every edit:
+    // back to the defaults, lay the edits on top, re-render in place so the customer's
+    // screen, scroll position and choices stay where they are.
+    setContent: function (c) {
+      for (const cat of ACTIVITIES) if (!SC_DEFAULTS.photos.categories[cat.category]) delete cat.categoryImage;
+      for (const a of ALL_ACTIVITIES) {
+        const d = SC_DEFAULTS.photos.activities[a.id];
+        if (d) { a.image = d.image || a.image; a.imagePosition = d.imagePosition; if (d.gallery) a.gallery = d.gallery.slice(); }
+      }
+      applyContentOverrides(SC_DEFAULTS);
+      applyContentOverrides(c);
+      renderApp();
+    },
     activities: ALL_ACTIVITIES.map(a => ({ id: a.id, category: categoryForActivityId(a.id), photoshoot: !!a.photoshoot, slug: ACTIVITY_SLUGS[a.id] })),
     categories: ACTIVITIES.map(c => c.category),
     // Same choice as the category card's intro in the App below.

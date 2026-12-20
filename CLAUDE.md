@@ -116,6 +116,17 @@ Worker, **Ro approves before anything is live**, and all three languages edited 
   they drive the WhatsApp message and Simone's sheet, so they stay with Ro and this workflow.
   The `groups` lines are editable text, so a group-size or weight line can drift from the real rule: check
   them when reviewing a draft.
+- **Tap-to-edit (20 Dec 2026 ADMIN-TAP-EDIT, replaced the form list).** The admin page shows the engine
+  full screen in an iframe (`?preview=1`) and marks what is editable: **English** text by matching each
+  field's current value against element text (whitespace and `**` ignored, longest match wins, nothing
+  inside a button or link), photos by class (`.cat-card-media` by position, `.act-image`,
+  `.detail-header-image`, `.gallery-thumb` by matching their background URL). A capture-phase click
+  handler opens the edit sheet; `SC_ENGINE.setContent(content)` resets the engine to its defaults,
+  applies the edits and calls `renderApp()`, so the customer screen and its state stay put. Text that is
+  built from two keys (the heading, `heroTitle1 + " " + heroTitle2`) is edited as one pseudo-field,
+  `hero`, which writes the whole line to `heroTitle1` and empties `heroTitle2`. Text that the engine
+  transforms before showing it will not match and so is not tappable: check new editable keys on the
+  page. Only English is edited now; the other languages keep their text.
 - **The admin page copies nothing.** It loads the engine in an iframe with `?preview=1`, which exposes
   `window.SC_ENGINE` (defaults, activity list, editable keys). Adding a key to the lists makes it
   editable in the engine; the admin page also needs a `textField(...)` line to show it.
