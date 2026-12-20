@@ -42,6 +42,9 @@
     .login label { display: block; font-weight: 500; margin-bottom: 6px; }
     .login input { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; font-size: 16px; }
     .login .btn { width: 100%; margin-top: 14px; }
+    .pw-wrap { position: relative; }
+    .login .pw-wrap input { padding-right: 72px; }
+    .pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; text-decoration: underline; cursor: pointer; }
     .msg-error { color: var(--danger); margin-top: 10px; min-height: 1.5em; }
 
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 20px; border-radius: 999px; border: 1px solid var(--ink); background: var(--ink); color: #fff; font-weight: 500; cursor: pointer; min-height: 46px; }
@@ -136,7 +139,10 @@
            with a password alone, so this one is fixed and kept out of sight (20 Dec 2026 ADMIN-SAVE-PASSWORD). -->
       <input class="sr-only" id="username" name="username" type="text" autocomplete="username" value="Salty Cowboy editor" tabindex="-1" aria-hidden="true" readonly />
       <label for="password">Password</label>
-      <input id="password" name="password" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required />
+      <div class="pw-wrap">
+        <input id="password" name="password" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required />
+        <button class="pw-toggle" id="pwToggle" type="button" aria-label="Show password" aria-pressed="false">Show</button>
+      </div>
       <button class="btn" type="submit">Log in</button>
       <div class="msg-error" id="loginError" role="alert"></div>
       <p class="hint-save">Your phone will offer to save the password. You stay logged in on this phone for 30 days.</p>
@@ -662,7 +668,20 @@
     });
   }
 
+  // Show / Hide the password letters while typing (20 Dec 2026 ADMIN-SHOW-PASSWORD).
+  function setPwVisible(on) {
+    $("password").type = on ? "text" : "password";
+    $("pwToggle").textContent = on ? "Hide" : "Show";
+    $("pwToggle").setAttribute("aria-label", on ? "Hide password" : "Show password");
+    $("pwToggle").setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  $("pwToggle").addEventListener("click", function () {
+    setPwVisible($("password").type === "password");
+    $("password").focus();
+  });
   $("loginForm").addEventListener("submit", function (ev) {
+    // Back to a password field before logging in, so the phone still offers to save it.
+    setPwVisible(false);
     ev.preventDefault();
     $("loginError").textContent = "";
     var typed = $("password").value.trim();
