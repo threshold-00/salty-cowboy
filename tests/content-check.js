@@ -35,7 +35,22 @@ function checkImage(where, v) {
 }
 
 if (content) {
-  for (const k of Object.keys(content)) if (k !== 'text' && k !== 'photos') problems.push('unknown section "' + k + '"');
+  for (const k of Object.keys(content)) if (k !== 'text' && k !== 'photos' && k !== 'rules') problems.push('unknown section "' + k + '"');
+  // Rules for all rides (20 Dec 2026 ADMIN-RULES): same limits as cleanRules in index.html,
+  // which ignores the whole rules object if any of these fail.
+  if (content.rules !== undefined) {
+    const D = { weightMax: 78, heavyFrom: 70, maxHeavy: 2, maxRiders: 5 };
+    const r = { ...D };
+    for (const k of Object.keys(content.rules || {})) {
+      if (!(k in D)) problems.push('unknown rule "' + k + '"');
+      else if (!Number.isInteger(content.rules[k])) problems.push('rule ' + k + ' is not a whole number');
+      else r[k] = content.rules[k];
+    }
+    if (!(r.weightMax >= 40 && r.weightMax <= 150)) problems.push('max rider weight must be 40 to 150kg');
+    if (!(r.heavyFrom >= 30 && r.heavyFrom <= r.weightMax)) problems.push('heavier riders must start at or below the max weight');
+    if (!(r.maxRiders >= 1 && r.maxRiders <= 10)) problems.push('riders per ride must be 1 to 10');
+    if (!(r.maxHeavy >= 0 && r.maxHeavy <= r.maxRiders)) problems.push('heavier riders per booking must be 0 to the riders per ride');
+  }
   for (const [lang, o] of Object.entries(content.text || {})) {
     if (!['en', 'id', 'ru'].includes(lang)) { problems.push('unknown language ' + lang); continue; }
     for (const [k, v] of Object.entries(o)) {

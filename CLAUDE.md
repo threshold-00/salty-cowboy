@@ -155,6 +155,12 @@ Worker, **Ro approves before anything is live**, and all three languages edited 
   `key = HMAC(SESSION_SECRET, "salty-cowboy-analytics-v1")`. The repo's `Code.gs` keeps the placeholder
   `'__ANALYTICS_KEY__'`; never commit a real key. `LOG_ENDPOINT` in `wrangler.toml` must match
   `index.html`'s. `doGet` returns no ages, weights, notes or names.
+- **Rules for all rides (20 Dec 2026 ADMIN-RULES):** `DEFAULT_RULES` in `index.html` (weightMax 78,
+  heavyFrom 70, maxHeavy 2, maxRiders 5) is overridden by `content.js` `rules`, and wait for Ro like
+  photos. **Before changing a weight or group rule in code, check `content.js` for `rules`.** Changing a
+  default means changing `DEFAULT_RULES` AND the sentences, because `ruleText` only rewrites the
+  default numbers it finds in `RULE_TEXT_KEYS` / `RULE_TEXT_GROUPS`; a new sentence that states a rule
+  must be added to those lists.
 
 ## Default change workflow (automatic, no need to ask)
 

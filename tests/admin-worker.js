@@ -153,6 +153,10 @@ const env = {
   check('second save adds to the same PR', s2.status === 200 && s2.body.pr.number === 1 && pulls.length === 1 && comments.some(c => c.includes('Chloe')));
   check('her text went live but her price did not', readAt('main').includes('"Hi"') && !readAt('main').includes('1,700,000'));
   check('the draft keeps Simone\'s photo and adds the price', readAt('content-draft').includes('beach-a1.jpg') && readAt('content-draft').includes('1,700,000') && !!filesAt('content-draft')['images/uploads/beach-a1.jpg']);
+  const c3r = JSON.parse(JSON.stringify(c2)); c3r.rules = { weightMax: 80 };
+  const sr = await call('POST', '/api/save', { content: c3r, uploads: [], summary: 'Rule', baseSha: s2.body.sha }, chloe);
+  check('a rule change waits for Ro and does not go live', sr.status === 200 && sr.body.pr.number === 1 && !readAt('main').includes('weightMax') && readAt('content-draft').includes('"weightMax": 80'), sr.body);
+  s2.body.sha = sr.body.sha; delete c2.rules;
   check('the draft still moves forward from its last commit and main', commits[refs['content-draft']].parents.length === 2 && commits[refs['content-draft']].parents[1] === refs.main);
 
   check('data: URLs are refused', (await call('POST', '/api/save', { content: { photos: { categories: { Rides: 'data:image/jpeg;base64,AA' } } }, baseSha: s2.body.sha }, chloe)).status === 400);
