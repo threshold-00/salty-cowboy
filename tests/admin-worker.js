@@ -117,66 +117,53 @@ const env = {
   const dLive = await call('GET', '/api/draft', null, token);
   check('the editor then reads the live text with the right sha', dLive.body.pr === null && dLive.body.sha === t1.body.sha && dLive.body.content.text.en.heroSub === 'Live straight away');
 
-  // Text and a photo together: text live, photo waits for Ro.
+  // Text and a photo together: both live on main in one commit, no pull request (ADMIN-ALL-LIVE).
   const content = { text: { en: { heroSub: 'Live straight away', descs: { beach: 'New beach text' } } }, photos: { activities: { beach: { image: 'images/uploads/beach-a1.jpg' } } } };
   const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString('base64');
+  const mainBefore = refs.main;
   const s1 = await call('POST', '/api/save', { content, uploads: [{ name: 'beach-a1.jpg', base64: jpg }], summary: 'New beach text', baseSha: dLive.body.sha }, token);
-  check('a photo save opens a pull request', s1.status === 200 && s1.body.pr && s1.body.pr.number === 1, s1.body);
-  check('the text in the same save went live', s1.body.live === true && readAt('main').includes('"New beach text"'));
-  check('the photo is not on main', !readAt('main').includes('beach-a1.jpg') && !filesAt('main')['images/uploads/beach-a1.jpg']);
-  const draftFiles = filesAt('content-draft');
-  check('photo committed to images/uploads on the draft branch', !!draftFiles['images/uploads/beach-a1.jpg']);
-  const written = readAt('content-draft');
-  check('draft content.js holds the photo and the text', written.includes('window.SC_CONTENT = {') && written.includes('"New beach text"') && written.includes('beach-a1.jpg'));
-  check('the draft is built on top of main', commits[refs['content-draft']].parent === refs.main);
-  check('commit message names the editor', /Simone/.test(commits[refs['content-draft']].message));
-  check('PR body has the preview link', pulls[0].body.includes('https://book.saltycowboybali.com/?preview=draft'));
-  check('push notification sent for the photo', pushes.length === 1 && pushes[0].click === 'https://github.com/pr/1');
-
-  const pub = await call('GET', '/api/draft-public');
-  check('public draft read returns the draft', pub.body.source === 'draft' && pub.body.content.text.en.descs.beach === 'New beach text');
+  check('a photo save goes live with no pull request', s1.status === 200 && s1.body.live === true && s1.body.pr === null && pulls.length === 0, s1.body);
+  check('the photo and its text are on main', readAt('main').includes('"New beach text"') && readAt('main').includes('beach-a1.jpg') && !!filesAt('main')['images/uploads/beach-a1.jpg']);
+  check('one commit on top of main, naming the editor', commits[refs.main].parent === mainBefore && /Simone/.test(commits[refs.main].message));
+  check('no draft branch is made', !refs['content-draft']);
   const img = await call('GET', '/api/draft-file?path=' + encodeURIComponent('images/uploads/beach-a1.jpg'));
-  check('draft photo is served', img.status === 200 && img.body.byteLength === 4);
+  check('the uploaded photo is served', img.status === 200 && img.body.byteLength === 4);
   check('draft-file refuses other paths', (await call('GET', '/api/draft-file?path=content.js')).status === 404);
 
   const stale = await call('POST', '/api/save', { content, uploads: [], baseSha: d0.body.sha }, token);
   check('a save from a stale page is refused, not overwritten', stale.status === 409, stale.status);
 
-  // Chloe changes text and a price while the photo is waiting.
+  // Chloe changes text, a price and a rule: all live.
   const chloe = (await call('POST', '/api/login', { password: 'pony-pass-2' })).body.token;
   const d1 = await call('GET', '/api/draft', null, chloe);
-  check('Chloe sees Simone\'s draft', d1.body.pr && d1.body.content.text.en.descs.beach === 'New beach text');
+  check('Chloe sees Simone\'s live change', d1.body.pr === null && d1.body.content.text.en.descs.beach === 'New beach text');
   const c2 = JSON.parse(JSON.stringify(d1.body.content));
   c2.text.en.heroSub = 'Hi';
   c2.text.en.prices = { beach: ['IDR 1,700,000', 'IDR 2,200,000'] };
-  const s2 = await call('POST', '/api/save', { content: c2, uploads: [], summary: 'Hero and price', baseSha: d1.body.sha }, chloe);
-  check('second save adds to the same PR', s2.status === 200 && s2.body.pr.number === 1 && pulls.length === 1 && comments.some(c => c.includes('Chloe')));
-  check('her text went live but her price did not', readAt('main').includes('"Hi"') && !readAt('main').includes('1,700,000'));
-  check('the draft keeps Simone\'s photo and adds the price', readAt('content-draft').includes('beach-a1.jpg') && readAt('content-draft').includes('1,700,000') && !!filesAt('content-draft')['images/uploads/beach-a1.jpg']);
-  const c3r = JSON.parse(JSON.stringify(c2)); c3r.rules = { weightMax: 80 };
-  const sr = await call('POST', '/api/save', { content: c3r, uploads: [], summary: 'Rule', baseSha: s2.body.sha }, chloe);
-  check('a rule change waits for Ro and does not go live', sr.status === 200 && sr.body.pr.number === 1 && !readAt('main').includes('weightMax') && readAt('content-draft').includes('"weightMax": 80'), sr.body);
-  s2.body.sha = sr.body.sha; delete c2.rules;
-  check('the draft still moves forward from its last commit and main', commits[refs['content-draft']].parents.length === 2 && commits[refs['content-draft']].parents[1] === refs.main);
+  c2.rules = { weightMax: 80 };
+  const s2 = await call('POST', '/api/save', { content: c2, uploads: [], summary: 'Hero, price and rule', baseSha: d1.body.sha }, chloe);
+  check('text, price and rule all go live', s2.status === 200 && s2.body.pr === null && readAt('main').includes('"Hi"') && readAt('main').includes('1,700,000') && readAt('main').includes('"weightMax": 80') && pulls.length === 0, s2.body);
+  check('the photo from before is kept', !!filesAt('main')['images/uploads/beach-a1.jpg']);
 
   check('data: URLs are refused', (await call('POST', '/api/save', { content: { photos: { categories: { Rides: 'data:image/jpeg;base64,AA' } } }, baseSha: s2.body.sha }, chloe)).status === 400);
   check('bad upload names are refused', (await call('POST', '/api/save', { content: {}, uploads: [{ name: '../index.html', base64: 'AA' }], baseSha: s2.body.sha }, chloe)).status === 400);
   check('unknown top-level keys are refused', (await call('POST', '/api/save', { content: { prices: {} }, baseSha: s2.body.sha }, chloe)).status === 400);
 
-  // Putting the photo and price back leaves nothing to approve, so the PR closes.
-  const c3 = JSON.parse(JSON.stringify(c2));
-  delete c3.photos; delete c3.text.en.prices;
-  const s4 = await call('POST', '/api/save', { content: c3, uploads: [], summary: 'Undo', baseSha: s2.body.sha }, chloe);
-  check('undoing everything that waited closes the PR', s4.status === 200 && s4.body.pr === null && pulls[0].state === 'closed' && !refs['content-draft'], s4.body);
   const d4 = await call('GET', '/api/draft', null, chloe);
-  check('and the next save is not refused as stale', d4.body.sha === s4.body.sha);
+  check('the next save is not refused as stale', d4.body.sha === s2.body.sha);
+  const headBefore = refs.main;
+  const same = await call('POST', '/api/save', { content: d4.body.content, uploads: [], baseSha: d4.body.sha }, chloe);
+  check('saving with nothing changed makes no commit', same.status === 200 && same.body.live === false && refs.main === headBefore);
 
-  const s5 = await call('POST', '/api/save', { content: { ...c3, photos: { categories: { Rides: 'images/uploads/r.jpg' } } }, uploads: [{ name: 'r.jpg', base64: jpg }], baseSha: d4.body.sha }, chloe);
-  check('a photo after that starts a fresh PR', s5.status === 200 && s5.body.pr.number === 2);
+  // An older draft pull request (from before everything went live) is folded in and closed on the next save.
+  refs['content-draft'] = refs.main;
+  pulls.push({ number: 1, html_url: 'https://github.com/pr/1', head: 'content-draft', state: 'open', body: '' });
+  const s5 = await call('POST', '/api/save', { content: { ...d4.body.content, text: { en: { ...d4.body.content.text.en, heroSub: 'Again' } } }, uploads: [], baseSha: d4.body.sha }, chloe);
+  check('an old draft PR is closed and its branch deleted', s5.status === 200 && s5.body.pr === null && pulls[0].state === 'closed' && !refs['content-draft'] && readAt('main').includes('"Again"'), s5.body);
   const disc = await call('POST', '/api/discard', null, chloe);
-  check('discard closes the PR and deletes the branch', disc.status === 200 && pulls[1].state === 'closed' && !refs['content-draft']);
+  check('discard with nothing waiting is harmless', disc.status === 200);
   const d2 = await call('GET', '/api/draft', null, token);
-  check('after discard the editor sees live content again, text kept', d2.body.pr === null && d2.body.content.text.en.heroSub === 'Hi' && !d2.body.content.photos);
+  check('the editor sees live content', d2.body.pr === null && d2.body.content.text.en.heroSub === 'Again');
 
   // Analytics
   check('analytics needs a login', (await call('GET', '/api/analytics')).status === 401);

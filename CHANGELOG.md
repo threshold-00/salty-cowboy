@@ -2,6 +2,20 @@
 
 All notable changes to the Salty Cowboy booking engine, most recent first.
 
+## 20 Dec 2026 - Admin: everything goes live on save (ADMIN-ALL-LIVE)
+
+Ro's decision: "It all goes live once you save." Photos, prices and the rules for all rides no longer
+wait for Ro's approval. The admin Worker now commits `content.js` and any new photos straight to `main`
+in one commit, the same way text already went live, and no `content-draft` pull request is opened. A
+draft pull request left over from before is closed on the next save. The admin bar hint now reads "It
+all goes live once you save." The Worker validation (prices shape, rule ranges, no em-dashes, safe photo
+names) is unchanged and still refuses a bad save. Needs a `wrangler deploy` of `admin-worker/`.
+
+## 20 Dec 2026 - Admin bar: menu button on the right (ADMIN-MENU-RIGHT)
+
+Ro's request: the menu button moved to the far right of the orange bar, after the logged-in name, and
+the menu now opens from the right. Everything in the bar now sits on the right.
+
 ## 20 Dec 2026 - Admin bar: mode tag on the right (ADMIN-MODE-RIGHT)
 
 Ro's request: the "Admin mode" / "Analytics" / "Rules" / "Preview" tag moved to the right of the orange
