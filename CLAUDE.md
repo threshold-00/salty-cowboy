@@ -142,6 +142,14 @@ Worker, **Ro approves before anything is live**, and all three languages edited 
   exists) and runs in CI on every pull request, so a bad draft shows a red cross before Ro merges.
   `tests/admin-worker.js` runs the Worker against a fake GitHub. Both run in CI.
 - Uploaded photos are resized in the browser to 2000px on the long edge, JPEG quality 0.85.
+- **Text goes live on save, photos and prices wait for Ro (20 Dec 2026 ADMIN-TEXT-LIVE, Ro).** The Worker
+  commits the text part of `content.js` straight to `main`; photos and `text.en.prices` go to the
+  `content-draft` pull request, rebuilt on top of `main` each save. This supersedes "Ro approves before
+  anything is live" above, for text only.
+- **Prices are editable (20 Dec 2026 ADMIN-PRICES):** `text.en.prices[id]` is the whole list of
+  `"IDR 1,600,000"` strings for that activity, applied to every language. Totals parse the digits from
+  these, so keep the `SC_PRICE_RE` shape check. This makes the "prices are not editable" line above
+  out of date for card prices; the photographer add-on and prices inside descriptions are still code or text.
 
 ## Default change workflow (automatic, no need to ask)
 
