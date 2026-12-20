@@ -66,7 +66,7 @@
     .shell.previewing .topbar { background: var(--ink); border-bottom-color: #000; }
     .menubtn { flex: none; width: 40px; height: 40px; border: 0; border-radius: 10px; background: rgba(255,255,255,.18); display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; padding: 0; }
     .menubtn span { display: block; width: 18px; height: 2px; border-radius: 2px; background: #fff; }
-    .menu { position: fixed; z-index: 45; top: calc(max(10px, env(safe-area-inset-top)) + 52px); left: 12px; min-width: 230px; background: #fff; border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.22); padding: 6px; display: flex; flex-direction: column; }
+    .menu { position: fixed; z-index: 45; top: calc(max(10px, env(safe-area-inset-top)) + 52px); right: 12px; min-width: 230px; background: #fff; border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.22); padding: 6px; display: flex; flex-direction: column; }
     .menu button { text-align: left; background: none; border: 0; padding: 14px 14px; border-radius: 10px; font-size: 16px; cursor: pointer; }
     .menu button:hover, .menu button.current { background: var(--panel); font-weight: 600; }
     .menu #logout { color: var(--muted); border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; }
@@ -153,10 +153,10 @@
 
   <div id="app" class="shell hidden">
     <div class="topbar">
-      <button class="menubtn" type="button" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
       <div class="hint"><span id="hintLine">Tap a dotted outline to change it.</span><small id="statusLine"></small></div>
       <span class="mode" id="modeTag">Admin mode</span>
       <span class="who" id="whoTag" title="Logged in"></span>
+      <button class="menubtn" type="button" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
     </div>
     <div id="menu" class="menu hidden" role="menu">
       <button type="button" role="menuitem" data-view="edit">Edit the booking page</button>
@@ -726,6 +726,8 @@
   $("menuBtn").addEventListener("click", function (ev) {
     ev.stopPropagation();
     var open = $("menu").classList.contains("hidden");
+    // Open just under the orange bar, which grows taller on a phone when the hint wraps.
+    if (open) $("menu").style.top = (document.querySelector(".topbar").getBoundingClientRect().bottom + 6) + "px";
     $("menu").classList.toggle("hidden", !open);
     $("menuBtn").setAttribute("aria-expanded", open ? "true" : "false");
   });

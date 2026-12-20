@@ -2,6 +2,11 @@
 
 All notable changes to the Salty Cowboy booking engine, most recent first.
 
+## 20 Dec 2026 - Admin bar: menu button on the right (ADMIN-MENU-RIGHT)
+
+Ro's request: the menu button moved to the far right of the orange bar, after the logged-in name, and
+the menu now opens from the right. Everything in the bar now sits on the right.
+
 ## 20 Dec 2026 - Admin bar: mode tag on the right (ADMIN-MODE-RIGHT)
 
 Ro's request: the "Admin mode" / "Analytics" / "Rules" / "Preview" tag moved to the right of the orange
