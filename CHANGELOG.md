@@ -2,6 +2,14 @@
 
 All notable changes to the Salty Cowboy booking engine, most recent first.
 
+## 26 Dec 2026 - Horse grooming: bold "Bring a friend for free!" and new text (GROOMING-BOLD)
+
+Simone's request. "Bring a friend for free!" is bold in the grooming description in English, Indonesian
+and Russian. Activity descriptions now support `**bold**` on the card and the booking page, the same way
+the category intros do. The Indonesian and Russian climate and stable manager lines are replaced with
+Simone's new dry or wet text, placed first to match the order of Simone's own live English. That English
+wording is unchanged and is now the default in `index.html`, so its `content.js` override is gone.
+
 ## 26 Dec 2026 - Simone can update the booking page from Claude (CLAUDE-CONNECTOR)
 
 Ro's request: Simone uses her own Claude to update the booking page, alongside the phone editor. The
