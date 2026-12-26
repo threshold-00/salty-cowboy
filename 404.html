@@ -624,6 +624,25 @@ function isSaturday(s) {
   return new Date(s.y, s.m, s.d).getDay() === 6;
 }
 
+// Start times set from Simone's Claude (26 Dec 2026 CLAUDE-CONNECTOR): content.js "times",
+// one list per activity and duration, wins over the tables above. The Horse Whisperer
+// Course is left out on purpose: its times are one fixed schedule, not a list to pick from.
+let CUSTOM_TIMES = {};
+const SC_TIME_RE = /^(1[0-2]|[1-9]):[0-5]\d(am|pm)$/;
+function cleanTimes(o) {
+  const out = {};
+  if (!o || typeof o !== "object") return out;
+  for (const a of ALL_ACTIVITIES) {
+    if (a.course || !o[a.id] || typeof o[a.id] !== "object") continue;
+    for (const d of a.durations) {
+      const list = o[a.id][d];
+      if (!Array.isArray(list) || !list.length || list.length > 12 || !list.every(s => typeof s === "string" && SC_TIME_RE.test(s))) continue;
+      (out[a.id] = out[a.id] || {})[d] = list.slice();
+    }
+  }
+  return out;
+}
+
 // Slots available for an activity + duration on the chosen date(s).
 function slotsFor(actObj, duration, dates) {
   if (!actObj) return [];
@@ -637,6 +656,7 @@ function slotsFor(actObj, duration, dates) {
   else if (actObj.id === "masterclass") list = GROOMING_SLOTS[duration] || [];
   else if (actObj.id === "groupclinic") list = GROUPCLINIC_SLOTS;
   else list = [];
+  if (CUSTOM_TIMES[actObj.id] && CUSTOM_TIMES[actObj.id][duration]) list = CUSTOM_TIMES[actObj.id][duration];
   // Closed Saturday afternoon. For a multi-day course, one Saturday in the set
   // is enough to restrict the whole course to a morning start.
   if (dates && dates.length && dates.some(isSaturday)) {
@@ -1411,8 +1431,9 @@ const T = {
 // in T and ACTIVITIES above, and reaches customers only when Ro merges the
 // draft pull request. content.js holds only what differs from these defaults,
 // and anything it names WINS over the copy in this file: check it before
-// changing one of these keys here. Prices, time slots and rules are not
-// editable there on purpose.
+// changing one of these keys here. Start times are
+// changed only through the Claude connector (admin-worker/connector.js).
+// After changing a default here, run: cd tests && node editable-defaults.js --write
 //
 // CONTENT_API is the admin Worker (admin-worker/). Empty means no Worker yet:
 // the admin page cannot log in and ?preview=draft shows the live content.
@@ -1541,6 +1562,7 @@ function applyContentOverrides(c) {
         }
       }
     }
+    CUSTOM_TIMES = cleanTimes(c.times);
     const rules = cleanRules(c.rules);
     if (rules) applyRules(rules);
     const photos = c.photos && typeof c.photos === "object" ? c.photos : {};
@@ -1585,6 +1607,10 @@ if (SC_PREVIEW === "1") {
     // What a customer reads about the rules for all rides, for the admin page's Rules screen.
     rulesPreview: function () { return [T.en.groups.beach, T.en.w3Body]; },
     activities: ALL_ACTIVITIES.map(a => ({ id: a.id, category: categoryForActivityId(a.id), photoshoot: !!a.photoshoot, slug: ACTIVITY_SLUGS[a.id] })),
+    // For the Claude connector (admin-worker/defaults.json, written by tests/editable-defaults.js).
+    durations: Object.fromEntries(ALL_ACTIVITIES.map(a => [a.id, a.durations.slice()])),
+    times: Object.fromEntries(ALL_ACTIVITIES.filter(a => !a.course).map(a => [a.id, Object.fromEntries(a.durations.map(d => [d, slotsFor(a, d, []).slice()]))])),
+    slotsFor: (id, duration, dates) => slotsFor(ALL_ACTIVITIES.find(a => a.id === id), duration, dates),
     categories: ACTIVITIES.map(c => c.category),
     // Same choice as the category card's intro in the App below.
     introKeys: { Rides: "introRides", Photoshoots: "introPhotoshoots", Lessons: DRESSAGE_LISTED ? "introLessons" : "introLessonsGround" },

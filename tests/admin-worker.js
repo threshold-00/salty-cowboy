@@ -19,7 +19,8 @@ function makeCommit(files, parent, message) { const s = id(); commits[s] = { tre
 function filesAt(ref) { const c = commits[refs[ref]]; return c ? trees[c.tree] : null; }
 const INITIAL = '// header\nwindow.SC_CONTENT = {};\n';
 const initBlob = id(); blobs[initBlob] = Buffer.from(INITIAL).toString('base64');
-refs.main = makeCommit({ 'content.js': initBlob }, null, 'init');
+const defaultsBlob = id(); blobs[defaultsBlob] = require('fs').readFileSync(path.join(__dirname, '../admin-worker/defaults.json')).toString('base64');
+refs.main = makeCommit({ 'content.js': initBlob, 'admin-worker/defaults.json': defaultsBlob }, null, 'init');
 
 function respond(status, body, raw) {
   if (raw !== undefined) return new Response(raw, { status });
@@ -63,9 +64,18 @@ global.fetch = async (url, opts = {}) => {
     refs[body.branch] = makeCommit({ ...files, [m[1]]: b }, refs[body.branch], body.message);
     return respond(200, { content: { sha: b }, commit: { sha: refs[body.branch] } });
   }
+  if (method === 'GET' && p === '/commits') {
+    const out = [];
+    for (let c = refs[u.searchParams.get('sha')]; c; c = commits[c].parent) {
+      const now = trees[commits[c].tree]['content.js'], was = commits[c].parent && trees[commits[commits[c].parent].tree]['content.js'];
+      if (now !== was) out.push({ sha: c, parents: commits[c].parent ? [{ sha: commits[c].parent }] : [], commit: { message: commits[c].message, committer: { date: '2026-12-26T09:00:00Z' } } });
+    }
+    return respond(200, out.slice(0, +u.searchParams.get('per_page')));
+  }
   if (method === 'GET' && p === '/contents/apps-script/Code.gs') return respond(200, null, "var ANALYTICS_KEY = '__ANALYTICS_KEY__';\n");
   if (method === 'GET' && (m = p.match(/^\/contents\/(.+)$/))) {
-    const files = filesAt(u.searchParams.get('ref'));
+    const at = u.searchParams.get('ref');
+    const files = commits[at] ? trees[commits[at].tree] : filesAt(at);
     const s = files && files[m[1]];
     if (!s) return respond(404, {});
     if (accept.includes('raw')) return respond(200, null, Buffer.from(blobs[s], 'base64'));
@@ -225,6 +235,133 @@ env.AI = { run: async (model, input) => {
   st = await call('POST', '/api/save', { content: tc5, uploads: [], baseSha: dt.body.sha }, token);
   lc = readContent();
   check('the whole heading is translated and the empty half stays empty', lc.text.ru.heroTitle1.startsWith('[ru] Book your ride') && lc.text.ru.heroTitle2 === '' && lc.text.id.heroTitle2 === '' && aiCalls.length === 2);
+
+  // ─── Simone's own Claude (26 Dec 2026 CLAUDE-CONNECTOR) ───────────────────
+  const crypto2 = require('crypto');
+  const B = 'https://w.test', CB = 'https://claude.ai/api/mcp/auth_callback';
+  const raw = (method, p, opts = {}) => worker.fetch(new Request(B + p, { method, redirect: 'manual', ...opts }), env);
+  const formPost = (p, o) => raw('POST', p, { headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o).toString() });
+  const r401 = await raw('POST', '/mcp', { body: '{}' });
+  const metaUrl = (/resource_metadata="([^"]+)"/.exec(r401.headers.get('WWW-Authenticate')) || [])[1];
+  check('Claude without a login is told where to log in', r401.status === 401 && metaUrl === B + '/.well-known/oauth-protected-resource/mcp');
+  const rm = await (await raw('GET', new URL(metaUrl).pathname)).json();
+  check('the resource is exactly the address Simone adds', rm.resource === B + '/mcp' && rm.authorization_servers[0] === B);
+  const as = await (await raw('GET', '/.well-known/oauth-authorization-server')).json();
+  check('login metadata offers S256 and registration', as.code_challenge_methods_supported[0] === 'S256' && as.registration_endpoint === B + '/register');
+  const reg = async uris => raw('POST', '/register', { body: JSON.stringify({ client_name: 'Claude', redirect_uris: uris }) });
+  check('only Claude can register', (await reg(['https://evil.test/cb'])).status === 400 && (await reg([CB, 'https://evil.test/cb'])).status === 400);
+  const regRes = await reg([CB]);
+  const client = (await regRes.json()).client_id;
+  check('Claude can register', regRes.status === 201 && !!client);
+  const verifier = 'v'.repeat(50), challenge = crypto2.createHash('sha256').update(verifier).digest('base64url');
+  const q = { client_id: client, redirect_uri: CB, response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256', state: 'st"><b>', resource: B + '/mcp' };
+  const form = await raw('GET', '/authorize?' + new URLSearchParams(q));
+  const formHtml = await form.text();
+  check('the login page shows, cannot be framed, and escapes what it was given', form.status === 200 && formHtml.includes('type="password"') && !formHtml.includes('st"><b>') && form.headers.get('X-Frame-Options') === 'DENY');
+  const evil = await raw('GET', '/authorize?' + new URLSearchParams({ ...q, redirect_uri: 'https://evil.test/cb' }));
+  check('a login is never sent to another address', evil.status === 400 && !evil.headers.get('Location'));
+  const noPkce = await raw('GET', '/authorize?' + new URLSearchParams({ ...q, code_challenge: '' }));
+  check('a login without PKCE is refused', noPkce.status === 302 && noPkce.headers.get('Location').includes('error=invalid_request'));
+  const wrong = await formPost('/authorize', { ...q, password: 'nope' });
+  check('a wrong password stays on the page', wrong.status === 401 && (await wrong.text()).includes('That password is not right.'));
+  const okLogin = await formPost('/authorize', { ...q, password: 'horse-pass-1' });
+  const loc = new URL(okLogin.headers.get('Location'));
+  check('the right password goes back to Claude with a code', okLogin.status === 302 && loc.href.startsWith(CB) && loc.searchParams.get('state') === q.state && !loc.href.includes('horse-pass'));
+  const code = loc.searchParams.get('code');
+  const tok = o => formPost('/token', { grant_type: 'authorization_code', code, redirect_uri: CB, client_id: client, code_verifier: verifier, ...o });
+  check('a stolen code is useless without the verifier', (await tok({ code_verifier: 'x'.repeat(50) })).status === 400);
+  const t = await (await tok({})).json();
+  check('the code becomes a token', !!t.access_token && !!t.refresh_token && t.expires_in === 3600);
+  const rt = await (await formPost('/token', { grant_type: 'refresh_token', refresh_token: t.refresh_token, client_id: client })).json();
+  check('the token renews itself', !!rt.access_token && !!rt.refresh_token);
+  const badRt = await formPost('/token', { grant_type: 'refresh_token', refresh_token: t.access_token, client_id: client });
+  check('an access token cannot be used to renew', badRt.status === 400 && (await badRt.json()).error === 'invalid_grant');
+  const rpcRaw = (method, params, tk = t.access_token, h = {}) => raw('POST', '/mcp', { headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json', ...h }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+  const rpc = async (...a) => (await rpcRaw(...a)).json();
+  check('the phone editor login does not work as a Claude login', (await rpcRaw('ping', {}, token)).status === 401);
+  check('a Claude login does not work on the phone editor', (await call('GET', '/api/draft', null, t.access_token)).status === 401);
+  check('the renewal token does not open the page', (await rpcRaw('ping', {}, t.refresh_token)).status === 401);
+  const init = await rpc('initialize', { protocolVersion: '2025-06-18' });
+  check('Claude can start talking', init.result.protocolVersion === '2025-06-18' && !!init.result.instructions);
+  check('a newer Claude is told to use the older handshake', (await rpcRaw('tools/list', {}, t.access_token, { 'MCP-Protocol-Version': '2026-07-28' })).status === 400);
+  check('notifications get no answer', (await raw('POST', '/mcp', { headers: { Authorization: 'Bearer ' + t.access_token }, body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) })).status === 202);
+  const tools = (await rpc('tools/list')).result.tools;
+  check('five tools, and only publish and undo can change the page', tools.length === 5 && tools.filter(x => !x.annotations.readOnlyHint).map(x => x.name).join() === 'publish_changes,undo_last_change');
+  const tool = async (name, args) => { const r = (await rpc('tools/call', { name, arguments: args })).result; return { err: !!r.isError, text: r.content[0].text }; };
+  const codeOf = text => (/confirmation code: (\S+)$/.exec(text) || [])[1];
+
+  const see = await tool('see_booking_page', {});
+  check('Claude sees texts, prices, times and rules', ['[descs.beach]', '[prices.beach.1hr]', '[times.masterclass.1hr]', '[rules.weightMax]', '[hero]'].every(x => see.text.includes(x)) && !see.text.includes('times.whisper') && !see.text.includes('dressage]') && !see.text.includes('undefined'), see.text.slice(0, 300));
+  check('it sees live edits, not just the defaults', see.text.includes('IDR 1,700,000') && see.text.includes('Book your ride'));
+  const grooming = await tool('see_booking_page', { activity: 'masterclass', translations: true });
+  check('one activity, with its translations', grooming.text.includes('Ajak teman gratis') && !grooming.text.includes('descs.beach'));
+
+  const chg = [
+    { field: 'times.masterclass.1hr', value: '11am, 10:00 AM' },
+    { field: 'prices.masterclass.1hr', value: '1300000' },
+    { field: 'descs.masterclass', value: 'Grooming \u2014 mornings only.', indonesian: 'Perawatan, pagi saja.', russian: 'Груминг, только утром.' }
+  ];
+  const headA = refs.main;
+  const pv = await tool('preview_changes', { changes: chg });
+  check('a preview shows before and after and publishes nothing', !pv.err && pv.text.includes('Now: 10:00am, 11:00am, 3:00pm') && pv.text.includes('New: 10:00am, 11:00am') && pv.text.includes('New: IDR 1,300,000') && refs.main === headA, pv.text);
+  check('long dashes are taken out', pv.text.includes('Grooming, mornings only.') && !pv.text.includes('\u2014'));
+  const noCode = await tool('publish_changes', { changes: chg, confirmation_code: 'guess' });
+  const other2 = await tool('publish_changes', { changes: [{ ...chg[1], value: '1400000' }], confirmation_code: codeOf(pv.text) });
+  check('nothing publishes without the preview of those exact changes', noCode.err && other2.err && refs.main === headA);
+  aiCalls.length = 0;
+  const pub = await tool('publish_changes', { changes: chg, confirmation_code: codeOf(pv.text), summary: 'Grooming mornings only' });
+  lc = readContent();
+  check('publishing puts all of it live in one commit', !pub.err && commits[refs.main].parent === headA && lc.times.masterclass['1hr'].join() === '10:00am,11:00am' && lc.text.en.prices.masterclass.join() === 'IDR 1,300,000,IDR 1,875,000', pub.text);
+  check('Claude\'s own Bahasa and Russian are used, not the automatic ones', lc.text.id.descs.masterclass === 'Perawatan, pagi saja.' && lc.text.ru.descs.masterclass === 'Груминг, только утром.' && aiCalls.length === 0);
+  check('the history names the person and that it came from Claude', commits[refs.main].message === 'Content: Grooming mornings only (Simone, from Claude)');
+  check('everything else on the page is untouched', lc.text.id.descs.whisper === 'Teks Simone sendiri' && lc.photos.categories.Rides === 'images/uploads/t.jpg');
+  const again = await tool('publish_changes', { changes: chg, confirmation_code: codeOf(pv.text) });
+  check('publishing the same thing twice does nothing', again.err && /nothing to change/.test(again.text));
+
+  // The phone editor cannot see start times, so its saves must not lose them.
+  dt = await call('GET', '/api/draft', null, token);
+  const tc6 = JSON.parse(JSON.stringify(dt.body.content)); delete tc6.times; tc6.text.en.heroSub = 'From the phone';
+  await call('POST', '/api/save', { content: tc6, uploads: [], baseSha: dt.body.sha }, token);
+  check('a phone editor save keeps the start times', readContent().times.masterclass['1hr'].length === 2 && readContent().text.en.heroSub === 'From the phone');
+
+  const pvStale = await tool('preview_changes', { changes: [{ field: 'heroSub', value: 'A', indonesian: 'B', russian: 'C' }] });
+  dt = await call('GET', '/api/draft', null, token);
+  const tc7 = JSON.parse(JSON.stringify(dt.body.content)); tc7.text.en.heroSub = 'Changed meanwhile';
+  await call('POST', '/api/save', { content: tc7, uploads: [], baseSha: dt.body.sha }, token);
+  check('a preview goes stale if someone saves in between', (await tool('publish_changes', { changes: [{ field: 'heroSub', value: 'A', indonesian: 'B', russian: 'C' }], confirmation_code: codeOf(pvStale.text) })).err && readContent().text.en.heroSub === 'Changed meanwhile');
+
+  const publish = async changes => { const v = await tool('preview_changes', { changes }); return v.err ? v : tool('publish_changes', { changes, confirmation_code: codeOf(v.text) }); };
+  await publish([{ field: 'descs.masterclass', indonesian: 'Hanya Bahasa.' }]);
+  check('the Bahasa can be changed on its own', readContent().text.id.descs.masterclass === 'Hanya Bahasa.' && readContent().text.en.descs.masterclass === 'Grooming, mornings only.');
+  await publish([{ field: 'hero', value: 'Come ride with us', indonesian: 'Ayo berkuda', russian: 'Покатайтесь с нами' }]);
+  check('the heading is one line in every language', readContent().text.en.heroTitle1 === 'Come ride with us' && readContent().text.en.heroTitle2 === '' && readContent().text.id.heroTitle1 === 'Ayo berkuda' && readContent().text.ru.heroTitle2 === '');
+  await publish([{ field: 'times.masterclass.1hr', value: '10:00am, 11:00am, 3:00pm' }]);
+  check('back to the usual times leaves no override', readContent().times === undefined);
+
+  for (const [what, c] of [
+    ['a made-up field', { field: 'descs.unicorn', value: 'x' }], ['a prototype name', { field: 'constructor', value: 'x' }],
+    ['a price that is not a full price', { field: 'prices.beach.1hr', value: '1.6' }], ['an unclear time', { field: 'times.beach.1hr', value: '9' }],
+    ['a time in the night', { field: 'times.beach.1hr', value: '3:00am' }], ['no times at all', { field: 'times.beach.1hr', value: '' }],
+    ['an unsafe weight limit', { field: 'rules.weightMax', value: '200' }], ['more heavier riders than riders', { field: 'rules.maxHeavy', value: '9' }],
+    ['an empty text', { field: 'descs.beach', value: ' ' }]
+  ]) check('refused: ' + what, (await tool('preview_changes', { changes: [c] })).err);
+  const pr = await tool('preview_changes', { changes: [{ field: 'prices.groupclinic.1.5hr', value: 'IDR 6.500.000' }] });
+  check('a price that is also in a description is pointed out', pr.text.includes('New: IDR 6,500,000') && /description \(descs.groupclinic\) still mentions 6,000,000/.test(pr.text), pr.text);
+
+  const beforeUndo = readAt('main');
+  await publish([{ field: 'heroSub', value: 'Oops', indonesian: 'Ups', russian: 'Ой' }]);
+  const rec = await tool('recent_changes', {});
+  const lastId = /\[id (\S+)\]/.exec(rec.text)[1];
+  check('recent changes are listed in Bali time', rec.text.includes('26 Dec') && rec.text.includes('5:00') && rec.text.includes('(Simone, from Claude)'), rec.text);
+  check('undo needs the latest change', (await tool('undo_last_change', { change_id: 'sha1' })).err);
+  const un = await tool('undo_last_change', { change_id: lastId });
+  check('undo puts everything back exactly', !un.err && readAt('main') === beforeUndo, un.text);
+
+  const keep = env.EDITORS;
+  env.EDITORS = 'Simone:new-pass-9,Chloe:pony-pass-2';
+  check('a new password disconnects the old Claude login', (await rpcRaw('ping')).status === 401 && (await formPost('/token', { grant_type: 'refresh_token', refresh_token: t.refresh_token, client_id: client })).status === 400);
+  env.EDITORS = keep;
+  check('and the right one still works', (await rpcRaw('ping')).status === 200);
 
   // Analytics
   check('analytics needs a login', (await call('GET', '/api/analytics')).status === 401);

@@ -2,6 +2,26 @@
 
 All notable changes to the Salty Cowboy booking engine, most recent first.
 
+## 26 Dec 2026 - Simone can update the booking page from Claude (CLAUDE-CONNECTOR)
+
+Ro's request: Simone uses her own Claude to update the booking page, alongside the phone editor. The
+admin Worker now also answers at `/mcp` as a Claude custom connector. Simone adds it once with a link and
+logs in with her editor password; after that she asks Claude in her own words, on the phone too.
+
+- **What it can change:** texts, prices, start times and the rules for all rides. Claude writes the
+  Bahasa and Russian itself. Photos stay in the phone editor.
+- **Start times are new:** `content.js` can now hold `times`, which win over the slot tables in
+  `index.html`. Saturday afternoons and Sundays stay closed, and the Horse Whisperer Course schedule
+  stays fixed. No start time changed in this release.
+- **Preview first:** Claude shows before and after, and publishing needs the code from that exact
+  preview. `undo_last_change` puts the last change back.
+- **Access:** same passwords as the editor. Changing a password, or removing a person, disconnects
+  their Claude. Saves show as "(Simone, from Claude)" in the history.
+
+No prices, offerings or copy changed, so there is nothing to paste into the sheet. Needs a
+`wrangler deploy` of `admin-worker/`, after this is on `main` (the Worker reads
+`admin-worker/defaults.json` from there).
+
 ## 26 Dec 2026 - Admin: Bahasa and Russian follow Simone's English (ADMIN-AUTO-TRANSLATE)
 
 Ro's request: when Simone changes English text in the editor, the Bahasa and Russian update by

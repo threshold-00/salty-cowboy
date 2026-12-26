@@ -80,3 +80,15 @@ Then send Simone and Chloe the link `https://book.saltycowboybali.com/admin/` an
 
 Simone and Chloe can keep saving while a pull request is open: later saves are added to the same one.
 Once it is merged or closed, the next save starts a new one.
+
+## Simone's own Claude
+
+The same Worker lets Simone, Chloe or Ro change the page by asking their own Claude. Each person opens this
+link once, signed in to Claude, taps **Add**, then **Connect**, and logs in with their editor password:
+
+```
+https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Salty%20Cowboy%20booking%20page&connectorUrl=https%3A%2F%2Fsalty-cowboy-admin.rowenabaulch.workers.dev%2Fmcp
+```
+
+To disconnect someone, change their password or take them out of `EDITORS`. There is nothing else to
+set up: no extra secret, and no storage. After changing anything in this folder, deploy again.
