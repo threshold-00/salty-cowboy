@@ -13,6 +13,21 @@ Russian overrides too. Long dashes and stray quotes are cleaned out of every tra
 translator is down, the English still saves and the editor says so. The editor's "Saved" message says
 when it translated. Needs a `wrangler deploy` of `admin-worker/` (it adds the `[ai]` binding).
 
+## 26 Dec 2026 - Horse grooming: times, no experience question, bring a friend (GROOMING-UPDATE)
+
+Simone's request, Horse grooming (wet or dry) only:
+
+- **Times:** only 10:00-12:00 and 15:00-16:00. A session has to finish inside the window, so 1 hr starts
+  at 10:00am, 11:00am or 3:00pm and 1.5 hr at 10:00am or 10:30am. Was 8:30, 9:30 and 10:30am for both.
+  Saturday afternoons stay closed, so 3:00pm is not offered on a Saturday.
+- **Riding experience** is no longer asked, since nobody rides. It is also gone from the WhatsApp message
+  and is blank in the booking log for grooming.
+- **"Bring a friend for free"** label on the card, same as the Horse Whisperer Course.
+- **Indonesian and Russian descriptions** replaced with Simone's text. The English default now matches
+  the wording Simone already put live from the admin page.
+
+Prices, the 2 person maximum and the wet/dry choice are unchanged.
+
 ## 20 Dec 2026 - Admin: everything goes live on save (ADMIN-ALL-LIVE)
 
 Ro's decision: "It all goes live once you save." Photos, prices and the rules for all rides no longer

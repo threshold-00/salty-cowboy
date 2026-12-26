@@ -85,18 +85,28 @@ has('beach and insta both resolve through the single generic riding branch', 'el
 // LESSON_SLOTS[duration] table. Slots are duration-independent now.
 missing('shared LESSON_SLOTS table is gone', 'const LESSON_SLOTS = {');
 has('JOINUP_SLOTS = 8:30/9:30am',    'const JOINUP_SLOTS = ["8:30am", "9:30am"];');
-has('GROOMING_SLOTS = 8:30/9:30/10:30am', 'const GROOMING_SLOTS = ["8:30am", "9:30am", "10:30am"]; // masterclass = "Horse grooming"');
+// SUPERSEDED 26 Dec 2026 (GROOMING-TIMES, Simone): was a flat 8:30/9:30/10:30am list.
+has('GROOMING_SLOTS fit inside 10:00-12:00 and 15:00-16:00, 1.5hr morning only', "const GROOMING_SLOTS = {\n  \"1hr\":   [\"10:00am\", \"11:00am\", \"3:00pm\"],\n  \"1.5hr\": [\"10:00am\", \"10:30am\"]\n};");
+missing('old flat GROOMING_SLOTS list is gone', 'const GROOMING_SLOTS = [');
+has('Horse grooming skips the experience question and shows the bring-a-friend chip', 'grooming: true,\n    noExperience: true,\n    friendFree: true,');
+has('Horse Whisperer Course keeps its bring-a-friend chip', 'courseDays: 3,\n    friendFree: true,');
+has('asksExperience is off for photoshoots and noExperience activities', 'const asksExperience = !isPhotoshoot && actObj?.noExperience !== true;');
+has('riders are complete without experience when it is not asked', '(!asksExperience || r.experience) && minorOk');
+has('experience field renders only when asked', 'asksExperience && /*#__PURE__*/React.createElement("div", {\n      className: "rider-field"');
+has('en grooming description (Simone)', "masterclass: \"Price is per horse, for 1 person. Bring a friend for free! Always 1 horse, max. 2 people. Times: only between 10am-12pm or 3-4pm (1.5 hr in the morning only). Learn the finer art of grooming, with tips for Bali's damp, hot climate, from the stable manager, plus Q&A.\"");
+has('id grooming description (Simone)', "masterclass: \"Harga per kuda, untuk 1 orang. Ajak teman gratis! Selalu 1 kuda, maksimal 2 orang. Waktu: hanya jam 10.00-12.00 atau 15.00-16.00 (1,5 jam hanya pagi hari). Pelajari seni grooming yang lebih halus, dengan tips untuk iklim Bali yang lembap dan panas, dari manajer kandang, plus tanya jawab.\"");
+has('ru grooming description (Simone)', "masterclass: \"Цена указана за одну лошадь, для 1 человека. Приведите друга бесплатно! Всегда 1 лошадь, максимум 2 человека. Время: только с 10:00 до 12:00 или с 15:00 до 16:00 (1,5 часа только утром). Освойте тонкое искусство груминга с советами для влажного и жаркого климата Бали, от менеджера конюшни, плюс вопросы и ответы.\"");
 has('GROUPCLINIC_SLOTS = 8:30am only', 'const GROUPCLINIC_SLOTS = ["8:30am"];');
 has('DRESSAGE_SLOTS narrowed to 8:30/9:30am', 'const DRESSAGE_SLOTS = ["8:30am", "9:30am"];');
 missing('old DRESSAGE_SLOTS 4-slot pattern is gone', 'const DRESSAGE_SLOTS = ["9:00am", "10:00am", "4:00pm", "5:00pm"];');
 has('slotsFor routes joinup to JOINUP_SLOTS',       'else if (actObj.id === "joinup") list = JOINUP_SLOTS;');
-has('slotsFor routes masterclass to GROOMING_SLOTS', 'else if (actObj.id === "masterclass") list = GROOMING_SLOTS;');
+has('slotsFor routes masterclass to GROOMING_SLOTS', 'else if (actObj.id === "masterclass") list = GROOMING_SLOTS[duration] || [];');
 has('slotsFor routes groupclinic to GROUPCLINIC_SLOTS', 'else if (actObj.id === "groupclinic") list = GROUPCLINIC_SLOTS;');
 has('slotsFor final fallback is an empty list, not a shared lesson table', 'else list = [];');
-// All four of joinup/masterclass/groupclinic/dressage's new slots sit before
+// joinup/groupclinic/dressage's slots all sit before
 // noon, so the Saturday-afternoon filter (slotHour < 12) is a structural
 // no-op for them: Saturday-safe now equals weekday for these activities.
-has('Saturday filter still present (now a no-op for the new morning-only lesson slots)', 'if (dates && dates.length && dates.some(isSaturday)) {\n    list = list.filter(s => slotHour(s) < 12);\n  }');
+has('Saturday filter still present (drops the Horse grooming 3:00pm start; a no-op for the morning-only lessons)', 'if (dates && dates.length && dates.some(isSaturday)) {\n    list = list.filter(s => slotHour(s) < 12);\n  }');
 
 // ─── Horse Whisperer: 4-day Mon/Tue/Thu/Fri ────────────────────────────────
 // WHISPER-FIXED-SCHEDULE (10 Sep 2026). Simone's own words: "We usually
@@ -1086,7 +1096,7 @@ missing('--display (headings/tabs/buttons/labels) still leads with Futura, untou
 has('hint-link, cat-tab, and act-category (all excluded from the weight sweep) still explicitly reference var(--display), not var(--body)', '.hint-link {\n  font-family: var(--display);');
 
 // ─── free-chip repositioned under the card heading ────────────────────────
-has('free-chip (Horse Whisperer "bring a friend free" badge) now sits inside act-titledesc, directly under act-name and before act-desc, instead of after price-tags', '}, /*#__PURE__*/React.createElement("div", {\n    className: "act-name"\n  }, t.activities[item.id]), item.id === "whisper" && /*#__PURE__*/React.createElement("div", {\n    className: "free-chip"\n  }, "🎁 " + t.friendFree), t.descs[item.id] ? /*#__PURE__*/React.createElement("div", {\n    className: "act-desc"');
+has('free-chip ("bring a friend free" badge, any activity with friendFree) now sits inside act-titledesc, directly under act-name and before act-desc, instead of after price-tags', '}, /*#__PURE__*/React.createElement("div", {\n    className: "act-name"\n  }, t.activities[item.id]), item.friendFree && /*#__PURE__*/React.createElement("div", {\n    className: "free-chip"\n  }, "🎁 " + t.friendFree), t.descs[item.id] ? /*#__PURE__*/React.createElement("div", {\n    className: "act-desc"');
 missing('free-chip no longer has its own margin-top (redundant now that act-titledesc\'s 9px flex gap spaces it from act-name and act-desc on both sides)', '.free-chip {\n  display: inline-block;\n  margin-top: 8px;');
 
 // ─── Section 3 becomes a closed-by-default accordion (batch 7) ────────────
