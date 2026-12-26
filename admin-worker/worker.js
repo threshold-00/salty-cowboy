@@ -268,8 +268,6 @@ async function save(request, env, who) {
     if (!u || !UPLOAD_RE.test(String(u.name)) || typeof u.base64 !== "string") throw new HttpError(400, "A photo was not uploaded properly. Please choose it again.");
     if (u.base64.length * 0.75 > MAX_UPLOAD_BYTES) throw new HttpError(413, "One of the photos is too large.");
   }
-  const fileText = contentFile(content);
-  if (fileText.length > MAX_CONTENT_BYTES) throw new HttpError(413, "That is too much text to save.");
   const summary = String(body.summary || "").replace(/[\r\n]+/g, " ").trim().slice(0, 300);
   const conflict = "Someone else saved changes while you were editing. Reload the page to see them, then make your changes again.";
 
@@ -282,6 +280,10 @@ async function save(request, env, who) {
   // rules are committed to main in one commit. No pull request, no approval step.
   const liveFile = pr ? await readFile(env, CONTENT_PATH, env.BASE_BRANCH) : current;
   const live = liveFile ? parseContentFile(liveFile.text) : {};
+  // Bahasa and Russian follow the English (26 Dec 2026 ADMIN-AUTO-TRANSLATE, Ro).
+  const translated = await translateChanges(env, live, content);
+  const fileText = contentFile(content);
+  if (fileText.length > MAX_CONTENT_BYTES) throw new HttpError(413, "That is too much text to save.");
   const changed = uploads.length > 0 || canon(content) !== canon(live);
   let sha = liveFile ? liveFile.sha : null;
 
@@ -319,7 +321,95 @@ async function save(request, env, who) {
     const del = await gh(env, "DELETE", "/git/refs/heads/" + env.DRAFT_BRANCH);
     if (!del.ok && del.status !== 404 && del.status !== 422) throw new Error("GitHub delete branch returned " + del.status);
   }
-  return { ok: true, live: changed, pr: null, sha };
+  return { ok: true, live: changed, pr: null, sha, translated };
+}
+
+// ─── Bahasa and Russian follow the English (26 Dec 2026 ADMIN-AUTO-TRANSLATE) ──────
+// Simone edits English only. On save, every English line that changed since what is live
+// is translated into Indonesian and Russian, and those replace the old id/ru lines.
+// English lines that were not touched keep whatever id/ru is live now, including text
+// Simone supplied herself. An English line put back to the default drops its id/ru
+// override too, so all three languages show their defaults again. The client's own
+// id/ru is ignored: the admin page only edits English.
+// Returns "none" (nothing to translate), "ok", or "failed" (English saved, the others
+// left as they were, so a broken translator never costs a save).
+const TRANSLATE_LANGS = { id: "Indonesian (Bahasa Indonesia)", ru: "Russian" };
+const TRANSLATE_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+
+function textLeaves(en) {
+  const out = {};
+  for (const k of Object.keys(en || {})) {
+    if (k === "prices") continue; // prices apply to every language already
+    const v = en[k];
+    if (typeof v === "string") out[k] = v;
+    else if (v && typeof v === "object" && !Array.isArray(v)) {
+      for (const id of Object.keys(v)) if (typeof v[id] === "string") out[k + "|" + id] = v[id];
+    }
+  }
+  return out;
+}
+function setLeaf(obj, path, v) {
+  const [a, b] = path.split("|");
+  if (b === undefined) { if (v === undefined) delete obj[a]; else obj[a] = v; return; }
+  if (v === undefined) { if (obj[a]) { delete obj[a][b]; if (!Object.keys(obj[a]).length) delete obj[a]; } return; }
+  obj[a] = obj[a] || {};
+  obj[a][b] = v;
+}
+function getLeaf(obj, path) {
+  const [a, b] = path.split("|");
+  if (!obj) return undefined;
+  return b === undefined ? obj[a] : obj[a] && obj[a][b];
+}
+
+async function translateChanges(env, live, content) {
+  const liveText = (live && live.text) || {};
+  content.text = content.text || {};
+  const before = textLeaves(liveText.en), after = textLeaves(content.text.en);
+  const changed = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(k => before[k] !== after[k]);
+  const out = {};
+  for (const lang of Object.keys(TRANSLATE_LANGS)) out[lang] = JSON.parse(JSON.stringify(liveText[lang] || {}));
+  let status = changed.length ? "ok" : "none";
+  for (const key of changed) {
+    const en = after[key];
+    for (const lang of Object.keys(TRANSLATE_LANGS)) {
+      if (en === undefined) { setLeaf(out[lang], key, undefined); continue; }
+      if (en.trim() === "") { setLeaf(out[lang], key, ""); continue; }
+      try {
+        setLeaf(out[lang], key, await translate(env, en, lang));
+      } catch (e) {
+        status = "failed"; // keep the live id/ru line for this key
+      }
+    }
+  }
+  for (const lang of Object.keys(TRANSLATE_LANGS)) {
+    if (Object.keys(out[lang]).length) content.text[lang] = out[lang];
+    else delete content.text[lang];
+  }
+  if (!Object.keys(content.text).length) delete content.text;
+  return status;
+}
+
+async function translate(env, text, lang) {
+  if (!env.AI) throw new Error("no AI binding");
+  const res = await env.AI.run(TRANSLATE_MODEL, {
+    messages: [
+      { role: "system", content:
+        "You translate short pieces of website copy for Salty Cowboy, a horse rescue stable and riding centre in Bali, " +
+        "from English into " + TRANSLATE_LANGS[lang] + ". The reader is a tourist booking a ride, photoshoot or lesson. " +
+        "Write natural, friendly " + TRANSLATE_LANGS[lang] + ", the way a local business would. " +
+        "Reply with the translation only: no quotes, no notes, no English. " +
+        "Keep exactly as they are: the name Salty Cowboy, **bold** markers, line breaks, numbers, prices such as IDR 1,500,000, times, and emoji. " +
+        "Never use long dashes; use a comma or a full stop instead." },
+      { role: "user", content: text }
+    ],
+    max_tokens: Math.min(2048, 200 + text.length * 3),
+    temperature: 0.2
+  });
+  let t = String((res && (res.response !== undefined ? res.response : res.result && res.result.response)) || "").trim();
+  t = t.replace(/^["\u201c\u00ab]+|["\u201d\u00bb]+$/g, "").trim();
+  t = t.replace(/\s*[\u2014\u2013]\s*/g, ", ");
+  if (!t || t.length > text.length * 4 + 200) throw new Error("bad translation");
+  return t;
 }
 
 async function discard(env, who) {
