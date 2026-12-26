@@ -13,6 +13,9 @@
 //   NTFY_TOPIC       optional secret. ntfy.sh topic that gets a push on each save.
 //   REPO, BASE_BRANCH, DRAFT_BRANCH, ALLOWED_ORIGINS, SITE_URL in wrangler.toml.
 
+// Simone's own Claude connects at /mcp (26 Dec 2026 CLAUDE-CONNECTOR): see connector.js.
+import { connectorRoute } from "./connector.js";
+
 const CONTENT_PATH = "content.js";
 const UPLOAD_RE = /^[a-z0-9_-]{1,80}\.jpg$/;
 const DRAFT_FILE_RE = /^images\/uploads\/[a-z0-9_-]{1,80}\.jpg$/;
@@ -28,6 +31,10 @@ export default {
     const cors = corsHeaders(origin, env);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     try {
+      const viaClaude = await connectorRoute(request, env, url, {
+        HttpError, editors, sameSecret, sign, b64url, fromB64url, ghJson, readFile, readDraft, parseContentFile, commitContent, CONTENT_PATH
+      });
+      if (viaClaude) return viaClaude;
       const route = request.method + " " + url.pathname;
       switch (route) {
         case "POST /api/login": return json(await login(request, env), 200, cors);
@@ -231,7 +238,7 @@ async function readDraft(env) {
 function validateContent(content) {
   if (!content || typeof content !== "object" || Array.isArray(content)) throw new HttpError(400, "The changes were not in the expected shape.");
   const keys = Object.keys(content);
-  if (keys.some(k => k !== "text" && k !== "photos" && k !== "rules")) throw new HttpError(400, "The changes were not in the expected shape.");
+  if (keys.some(k => k !== "text" && k !== "photos" && k !== "rules" && k !== "times")) throw new HttpError(400, "The changes were not in the expected shape.");
   const walk = (v, depth) => {
     if (depth > 6) throw new HttpError(400, "The changes were not in the expected shape.");
     if (typeof v === "string") {
@@ -268,20 +275,30 @@ async function save(request, env, who) {
     if (!u || !UPLOAD_RE.test(String(u.name)) || typeof u.base64 !== "string") throw new HttpError(400, "A photo was not uploaded properly. Please choose it again.");
     if (u.base64.length * 0.75 > MAX_UPLOAD_BYTES) throw new HttpError(413, "One of the photos is too large.");
   }
-  const summary = String(body.summary || "").replace(/[\r\n]+/g, " ").trim().slice(0, 300);
+  return commitContent(env, who, { content, uploads, summary: body.summary, baseSha: body.baseSha, from: "/admin/", keepTimes: true });
+}
+
+// Shared by the admin page and the Claude connector.
+//   given      { id: { "descs|beach": "..." }, ru: {...} } text already in that language: used
+//              as it is, instead of the automatic translation.
+//   keepTimes  the admin page cannot edit start times, so whatever is live stays.
+//   exact      put back an earlier version as it was, translations included (undo).
+async function commitContent(env, who, { content, uploads = [], summary: rawSummary, baseSha, from, given, keepTimes, exact }) {
+  const summary = String(rawSummary || "").replace(/[\r\n]+/g, " ").trim().slice(0, 300);
   const conflict = "Someone else saved changes while you were editing. Reload the page to see them, then make your changes again.";
 
   // Someone else saved since this editor loaded the page: theirs would be lost.
   let pr = await openPr(env);
   const current = await readFile(env, CONTENT_PATH, pr ? env.DRAFT_BRANCH : env.BASE_BRANCH);
-  if ((current ? current.sha : null) !== (body.baseSha || null)) throw new HttpError(409, conflict);
+  if ((current ? current.sha : null) !== (baseSha || null)) throw new HttpError(409, conflict);
 
   // Everything goes live on save (20 Dec 2026 ADMIN-ALL-LIVE, Ro): text, photos, prices and
   // rules are committed to main in one commit. No pull request, no approval step.
   const liveFile = pr ? await readFile(env, CONTENT_PATH, env.BASE_BRANCH) : current;
   const live = liveFile ? parseContentFile(liveFile.text) : {};
   // Bahasa and Russian follow the English (26 Dec 2026 ADMIN-AUTO-TRANSLATE, Ro).
-  const translated = await translateChanges(env, live, content);
+  if (keepTimes) { if (live.times) content.times = live.times; else delete content.times; }
+  const translated = exact ? "none" : await translateChanges(env, live, content, given);
   const fileText = contentFile(content);
   if (fileText.length > MAX_CONTENT_BYTES) throw new HttpError(413, "That is too much text to save.");
   const changed = uploads.length > 0 || canon(content) !== canon(live);
@@ -307,7 +324,7 @@ async function save(request, env, who) {
     const contentBlob = await ghJson(env, "POST", "/git/blobs", { content: fileText, encoding: "utf-8" });
     tree.push({ path: CONTENT_PATH, mode: "100644", type: "blob", sha: contentBlob.sha });
     const newTree = await ghJson(env, "POST", "/git/trees", { base_tree: mainCommit.tree.sha, tree });
-    const message = "Content: " + (summary || "changes") + " (" + who + ", from /admin/)";
+    const message = "Content: " + (summary || "changes") + " (" + who + ", from " + from + ")";
     const commit = await ghJson(env, "POST", "/git/commits", { message, tree: newTree.sha, parents: [main.object.sha] });
     const moved = await gh(env, "PATCH", "/git/refs/heads/" + env.BASE_BRANCH, { sha: commit.sha, force: false });
     if (!moved.ok) throw new HttpError(409, conflict);
@@ -361,7 +378,7 @@ function getLeaf(obj, path) {
   return b === undefined ? obj[a] : obj[a] && obj[a][b];
 }
 
-async function translateChanges(env, live, content) {
+async function translateChanges(env, live, content, given = {}) {
   const liveText = (live && live.text) || {};
   content.text = content.text || {};
   const before = textLeaves(liveText.en), after = textLeaves(content.text.en);
@@ -373,6 +390,7 @@ async function translateChanges(env, live, content) {
     const en = after[key];
     for (const lang of Object.keys(TRANSLATE_LANGS)) {
       if (en === undefined) { setLeaf(out[lang], key, undefined); continue; }
+      if (given[lang] && typeof given[lang][key] === "string") { setLeaf(out[lang], key, given[lang][key]); continue; }
       if (en.trim() === "") { setLeaf(out[lang], key, ""); continue; }
       try {
         setLeaf(out[lang], key, await translate(env, en, lang));
@@ -380,6 +398,10 @@ async function translateChanges(env, live, content) {
         status = "failed"; // keep the live id/ru line for this key
       }
     }
+  }
+  // Only the Bahasa or Russian was changed, with its English left alone.
+  for (const lang of Object.keys(TRANSLATE_LANGS)) {
+    for (const key of Object.keys(given[lang] || {})) if (!changed.includes(key)) setLeaf(out[lang], key, given[lang][key]);
   }
   for (const lang of Object.keys(TRANSLATE_LANGS)) {
     if (Object.keys(out[lang]).length) content.text[lang] = out[lang];

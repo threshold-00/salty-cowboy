@@ -310,6 +310,8 @@
       var slots = [0, 1, 2, 3].map(function (i) { return "photo|act|" + a.id + "|gallery|" + i; }).filter(function (f) { return f in values; });
       if (slots.some(function (f) { return values[f] !== S.defaults[f]; })) put(["photos", "activities", a.id, "gallery"], slots.map(function (f) { return values[f]; }));
     });
+    // Start times are changed from Simone's Claude, not here: shown as they are, never edited.
+    if (S.times) out.times = S.times;
     return out;
   }
   // The heading shows heroTitle1 and heroTitle2 as one line, so it is edited as one
@@ -648,6 +650,7 @@
       $("whoTag").textContent = d.editor || "";
       S.pr = d.pr;
       S.baseSha = d.sha;
+      S.times = (d.content && d.content.times) || null;
       S.baseline = flatten(d.content || {}, Object.assign({}, S.defaults));
       if (!S.built) S.values = Object.assign({}, S.baseline);
       S.built = true;

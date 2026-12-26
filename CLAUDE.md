@@ -148,6 +148,17 @@ Worker, **Ro approves before anything is live**, and all three languages edited 
   id/ru sent by the admin page and keeps live id/ru for untouched lines, so hand-written Bahasa or
   Russian in `content.js` survives until its English changes. A failed translation keeps the old line
   and the save still goes through (`translated: "failed"`). Prices are not translated.
+- **Simone's own Claude can edit too (26 Dec 2026 CLAUDE-CONNECTOR, Ro).** `admin-worker/connector.js`
+  serves a Claude custom connector at `<Worker>/mcp`: OAuth login with the `EDITORS` passwords (stateless,
+  signed with `SESSION_SECRET`, Claude's callback addresses only) and five tools (read, preview, publish,
+  recent changes, undo). Publishing needs the code from a preview of the same changes. It commits through
+  the same `commitContent` as the editor.
+  - **Start times are now content:** `content.js` `times[id][duration]` wins over the slot tables in
+    `index.html` (`cleanTimes`, `slotsFor`). **Before changing a start time in code, check `content.js`
+    for `times`.** Only the connector writes them; an editor save keeps whatever is live.
+  - **`admin-worker/defaults.json` is generated.** After changing any editable text, price, slot, duration
+    or rule default in `index.html`, run `cd tests && node editable-defaults.js --write`. CI fails if you
+    forget, and the connector would otherwise show Simone old values. The Worker reads it from `main`.
 - **Everything goes live on save (20 Dec 2026 ADMIN-ALL-LIVE, Ro: "It all goes live once you save").**
   The Worker commits `content.js` and any new photos to `main` in one commit; there is no `content-draft`
   pull request and no approval step any more. This supersedes every "wait for Ro" / "Ro approves" /
@@ -196,7 +207,8 @@ cd tests
 node assert.js           # string assertions
 node smoke.js            # jsdom render check
 node content-check.js    # content.js from the admin page
-node admin-worker.js     # admin Worker against a fake GitHub
+node admin-worker.js     # admin Worker and Claude connector against a fake GitHub
+node editable-defaults.js  # connector's defaults.json matches index.html (--write to refresh)
 
 # Syntax-check the inlined JSX (from the repo root)
 cd ..

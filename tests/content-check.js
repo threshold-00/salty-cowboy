@@ -35,7 +35,7 @@ function checkImage(where, v) {
 }
 
 if (content) {
-  for (const k of Object.keys(content)) if (k !== 'text' && k !== 'photos' && k !== 'rules') problems.push('unknown section "' + k + '"');
+  for (const k of Object.keys(content)) if (k !== 'text' && k !== 'photos' && k !== 'rules' && k !== 'times') problems.push('unknown section "' + k + '"');
   // Rules for all rides (20 Dec 2026 ADMIN-RULES): same limits as cleanRules in index.html,
   // which ignores the whole rules object if any of these fail.
   if (content.rules !== undefined) {
@@ -50,6 +50,15 @@ if (content) {
     if (!(r.heavyFrom >= 30 && r.heavyFrom <= r.weightMax)) problems.push('heavier riders must start at or below the max weight');
     if (!(r.maxRiders >= 1 && r.maxRiders <= 10)) problems.push('riders per ride must be 1 to 10');
     if (!(r.maxHeavy >= 0 && r.maxHeavy <= r.maxRiders)) problems.push('heavier riders per booking must be 0 to the riders per ride');
+  }
+  // Start times (26 Dec 2026 CLAUDE-CONNECTOR): same limits as cleanTimes in index.html.
+  const DURATIONS = JSON.parse(fs.readFileSync(path.join(ROOT, 'admin-worker/defaults.json'), 'utf8')).durations;
+  for (const [id, byDur] of Object.entries(content.times || {})) {
+    if (!DURATIONS[id] || id === 'whisper') { problems.push('times for "' + id + '" cannot be set'); continue; }
+    for (const [d, list] of Object.entries(byDur)) {
+      if (!DURATIONS[id].includes(d)) problems.push('times for ' + id + ' name an unknown length "' + d + '"');
+      if (!Array.isArray(list) || !list.length || list.length > 12 || !list.every(t => /^(1[0-2]|[1-9]):[0-5]\d(am|pm)$/.test(t))) problems.push('times for ' + id + ' ' + d + ' are not a list like "8:30am"');
+    }
   }
   for (const [lang, o] of Object.entries(content.text || {})) {
     if (!['en', 'id', 'ru'].includes(lang)) { problems.push('unknown language ' + lang); continue; }
