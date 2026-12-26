@@ -352,6 +352,13 @@ async function commitContent(env, who, { content, uploads = [], summary: rawSumm
 // left as they were, so a broken translator never costs a save).
 const TRANSLATE_LANGS = { id: "Indonesian (Bahasa Indonesia)", ru: "Russian" };
 const TRANSLATE_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+// Words the model gets wrong without help: "ride" came back as cycling ("bersepeda") in a test.
+const TRANSLATE_GLOSSARY = {
+  id: "Every ride on this site is on a horse: ride is berkuda or menunggang kuda, rider is penunggang kuda, never bersepeda or bersepeda motor. " +
+    "Stable is kandang kuda, rice fields are sawah, grooming is grooming (merawat kuda), lesson is pelajaran, photoshoot is sesi foto.",
+  ru: "Every ride on this site is on a horse: ride is верховая прогулка or кататься верхом, rider is всадник, never велосипед. " +
+    "Stable is конюшня, rice fields are рисовые поля, grooming is груминг (уход за лошадью), lesson is урок, photoshoot is фотосессия."
+};
 
 function textLeaves(en) {
   const out = {};
@@ -421,7 +428,8 @@ async function translate(env, text, lang) {
         "Write natural, friendly " + TRANSLATE_LANGS[lang] + ", the way a local business would. " +
         "Reply with the translation only: no quotes, no notes, no English. " +
         "Keep exactly as they are: the name Salty Cowboy, **bold** markers, line breaks, numbers, prices such as IDR 1,500,000, times, and emoji. " +
-        "Never use long dashes; use a comma or a full stop instead." },
+        "Never use long dashes; use a comma or a full stop instead. " +
+        TRANSLATE_GLOSSARY[lang] },
       { role: "user", content: text }
     ],
     max_tokens: Math.min(2048, 200 + text.length * 3),
@@ -493,3 +501,6 @@ async function analyticsSetup(env) {
   const code = (await res.text()).replace("'__ANALYTICS_KEY__'", "'" + (await analyticsKey(env)) + "'");
   return { code };
 }
+
+// For a translation check with wrangler dev (see CHANGELOG ADMIN-AUTO-TRANSLATE); not a route.
+export { translate };
