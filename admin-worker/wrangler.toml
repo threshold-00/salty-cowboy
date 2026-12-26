@@ -3,6 +3,11 @@ name = "salty-cowboy-admin"
 main = "worker.js"
 compatibility_date = "2026-11-01"
 
+# Workers AI, for the Bahasa and Russian that follow Simone's English (ADMIN-AUTO-TRANSLATE).
+# No key needed: it runs on the same Cloudflare account.
+[ai]
+binding = "AI"
+
 [vars]
 REPO = "threshold-00/salty-cowboy"
 BASE_BRANCH = "main"

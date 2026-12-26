@@ -142,6 +142,12 @@ Worker, **Ro approves before anything is live**, and all three languages edited 
   exists) and runs in CI on every pull request, so a bad draft shows a red cross before Ro merges.
   `tests/admin-worker.js` runs the Worker against a fake GitHub. Both run in CI.
 - Uploaded photos are resized in the browser to 2000px on the long edge, JPEG quality 0.85.
+- **Bahasa and Russian follow the English (26 Dec 2026 ADMIN-AUTO-TRANSLATE, Ro).** On save the Worker
+  translates each English line that changed versus live `content.js` into `text.id` / `text.ru` with
+  Workers AI (`env.AI`, `[ai]` binding in `wrangler.toml`, model in `TRANSLATE_MODEL`). It ignores
+  id/ru sent by the admin page and keeps live id/ru for untouched lines, so hand-written Bahasa or
+  Russian in `content.js` survives until its English changes. A failed translation keeps the old line
+  and the save still goes through (`translated: "failed"`). Prices are not translated.
 - **Everything goes live on save (20 Dec 2026 ADMIN-ALL-LIVE, Ro: "It all goes live once you save").**
   The Worker commits `content.js` and any new photos to `main` in one commit; there is no `content-draft`
   pull request and no approval step any more. This supersedes every "wait for Ro" / "Ro approves" /

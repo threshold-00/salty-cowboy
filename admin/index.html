@@ -618,7 +618,9 @@
       S.baseSha = d.sha;
       S.pr = d.pr;
       applyToPage();
-      toast("Saved. It's live on the booking page in about a minute.");
+      toast(d.translated === "ok" ? "Saved, with Bahasa and Russian translated for you. It's live in about a minute."
+        : d.translated === "failed" ? "Saved. It's live in about a minute, but the Bahasa and Russian couldn't be translated this time. Save again later to retry, or tell Ro."
+        : "Saved. It's live on the booking page in about a minute.");
     }).catch(function (e) {
       if (e.status === 401) { showLogin("Please log in again. Your changes are still here."); return; }
       toast(e.message, true);

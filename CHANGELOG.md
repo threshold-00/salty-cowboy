@@ -2,6 +2,17 @@
 
 All notable changes to the Salty Cowboy booking engine, most recent first.
 
+## 26 Dec 2026 - Admin: Bahasa and Russian follow Simone's English (ADMIN-AUTO-TRANSLATE)
+
+Ro's request: when Simone changes English text in the editor, the Bahasa and Russian update by
+themselves. On save, the admin Worker finds every English line that changed since what is live and
+translates it into Indonesian and Russian with Cloudflare Workers AI (Llama 3.3 70B, on Ro's Cloudflare
+account, no key needed). Lines whose English was not touched keep the Bahasa and Russian they have now,
+including text Simone supplied herself. An English line set back to the default drops its Bahasa and
+Russian overrides too. Long dashes and stray quotes are cleaned out of every translation. If the
+translator is down, the English still saves and the editor says so. The editor's "Saved" message says
+when it translated. Needs a `wrangler deploy` of `admin-worker/` (it adds the `[ai]` binding).
+
 ## 20 Dec 2026 - Admin: everything goes live on save (ADMIN-ALL-LIVE)
 
 Ro's decision: "It all goes live once you save." Photos, prices and the rules for all rides no longer

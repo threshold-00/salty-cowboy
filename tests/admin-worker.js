@@ -80,6 +80,16 @@ const env = {
   GITHUB_TOKEN: 'test', EDITORS: 'Simone:horse-pass-1,Chloe:pony-pass-2', SESSION_SECRET: 'a-long-test-secret-value', NTFY_TOPIC: 'sc-test',
   LOG_ENDPOINT: 'https://script.google.com/macros/s/test/exec'
 };
+// Fake Workers AI: tags the English with the target language, so the tests can see what went where.
+const aiCalls = [];
+let aiFails = false;
+env.AI = { run: async (model, input) => {
+  const sys = input.messages[0].content, text = input.messages[1].content;
+  const lang = /into Russian/.test(sys) ? 'ru' : /into Indonesian/.test(sys) ? 'id' : '??';
+  aiCalls.push({ model, lang, text });
+  if (aiFails) throw new Error('AI down');
+  return { response: '"[' + lang + '] ' + text + ' \u2014 ok"' };
+} };
 
 (async () => {
   const worker = (await import(pathToFileURL(path.join(__dirname, '../admin-worker/worker.js')).href)).default;
@@ -164,6 +174,57 @@ const env = {
   check('discard with nothing waiting is harmless', disc.status === 200);
   const d2 = await call('GET', '/api/draft', null, token);
   check('the editor sees live content', d2.body.pr === null && d2.body.content.text.en.heroSub === 'Again');
+
+  // Bahasa and Russian follow the English (ADMIN-AUTO-TRANSLATE).
+  const readContent = () => { const t = readAt('main'); return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); };
+  let dt = await call('GET', '/api/draft', null, token);
+  const tc = JSON.parse(JSON.stringify(dt.body.content));
+  tc.text.en.descs = { ...(tc.text.en.descs || {}), insta: 'Our longest ride.' };
+  tc.text.id = { heroSub: 'client id text ignored' };
+  aiCalls.length = 0;
+  let st = await call('POST', '/api/save', { content: tc, uploads: [], baseSha: dt.body.sha }, token);
+  let lc = readContent();
+  check('a changed English line is translated into Bahasa and Russian', st.status === 200 && st.body.translated === 'ok' && lc.text.id.descs.insta.startsWith('[id] Our longest ride.') && lc.text.ru.descs.insta.startsWith('[ru] Our longest ride.'), st.body);
+  check('only the changed line is sent to the translator, once per language', aiCalls.length === 2 && aiCalls.every(c => c.text === 'Our longest ride.' && /llama/.test(c.model)));
+  check('quotes and long dashes are cleaned out of a translation', !/["\u2014\u2013]/.test(lc.text.id.descs.insta) && lc.text.id.descs.insta.endsWith(', ok'));
+  check('the admin page cannot overwrite Bahasa or Russian directly', lc.text.id.heroSub !== 'client id text ignored');
+  // Simone's own Bahasa, put in by hand, stays while its English is untouched.
+  lc.text.id.descs.whisper = 'Teks Simone sendiri';
+  const fsha = filesAt('main')['content.js'];
+  blobs[fsha] = Buffer.from('window.SC_CONTENT = ' + JSON.stringify(lc, null, 2) + ';\n').toString('base64');
+  dt = await call('GET', '/api/draft', null, token);
+  const tc2 = JSON.parse(JSON.stringify(dt.body.content));
+  tc2.text.en.heroSub = 'New line';
+  aiCalls.length = 0;
+  st = await call('POST', '/api/save', { content: tc2, uploads: [], baseSha: dt.body.sha }, token);
+  lc = readContent();
+  check('untouched lines keep their Bahasa, including hand-written text', st.body.translated === 'ok' && lc.text.id.descs.whisper === 'Teks Simone sendiri' && lc.text.id.descs.insta.startsWith('[id] Our longest ride.') && aiCalls.length === 2);
+  // A photo-only save translates nothing.
+  dt = await call('GET', '/api/draft', null, token);
+  aiCalls.length = 0;
+  st = await call('POST', '/api/save', { content: { ...dt.body.content, photos: { categories: { Rides: 'images/uploads/t.jpg' } } }, uploads: [{ name: 't.jpg', base64: jpg }], baseSha: dt.body.sha }, token);
+  check('a save with no English change translates nothing', st.body.translated === 'none' && aiCalls.length === 0);
+  // Putting English back to the default drops the Bahasa and Russian override too.
+  dt = await call('GET', '/api/draft', null, token);
+  const tc3 = JSON.parse(JSON.stringify(dt.body.content)); delete tc3.text.en.descs.insta;
+  st = await call('POST', '/api/save', { content: tc3, uploads: [], baseSha: dt.body.sha }, token);
+  lc = readContent();
+  check('English back to default removes its Bahasa and Russian', !(lc.text.id.descs && lc.text.id.descs.insta) && !(lc.text.ru.descs && lc.text.ru.descs.insta) && lc.text.id.descs.whisper === 'Teks Simone sendiri');
+  // A broken translator never costs a save.
+  dt = await call('GET', '/api/draft', null, token);
+  const tc4 = JSON.parse(JSON.stringify(dt.body.content)); tc4.text.en.heroSub = 'Even newer';
+  aiFails = true;
+  st = await call('POST', '/api/save', { content: tc4, uploads: [], baseSha: dt.body.sha }, token);
+  aiFails = false;
+  lc = readContent();
+  check('if translation fails the English still saves and the old Bahasa stays', st.status === 200 && st.body.translated === 'failed' && lc.text.en.heroSub === 'Even newer' && lc.text.id.heroSub.startsWith('[id] New line'));
+  // The heading: an empty heroTitle2 is copied, not translated.
+  dt = await call('GET', '/api/draft', null, token);
+  const tc5 = JSON.parse(JSON.stringify(dt.body.content)); tc5.text.en.heroTitle1 = 'Book your ride'; tc5.text.en.heroTitle2 = '';
+  aiCalls.length = 0;
+  st = await call('POST', '/api/save', { content: tc5, uploads: [], baseSha: dt.body.sha }, token);
+  lc = readContent();
+  check('the whole heading is translated and the empty half stays empty', lc.text.ru.heroTitle1.startsWith('[ru] Book your ride') && lc.text.ru.heroTitle2 === '' && lc.text.id.heroTitle2 === '' && aiCalls.length === 2);
 
   // Analytics
   check('analytics needs a login', (await call('GET', '/api/analytics')).status === 401);
