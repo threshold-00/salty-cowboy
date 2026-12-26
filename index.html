@@ -386,6 +386,8 @@ const IMG_LESSONS = "data:image/webp;base64,UklGRvyTAABXRUJQVlA4IPCTAADwzQKdASoQ
 //                 Photoshoot only, since riders mount a horse for that one)
 //   riding      — weight rules apply (rides + Dressage Masterclass)
 //   grooming    — offer the wet/dry sub-option (Horse grooming)
+//   noExperience: skip the riding experience question (nobody rides)
+//   friendFree:   show the "Bring a friend for free" chip on the card
 //   course      — multi-day booking, must sit inside one Mon–Sat week (the
 //                 Horse Whisperer Course also restricts to Mon/Tue/Thu)
 const ACTIVITIES = [{
@@ -488,6 +490,7 @@ const ACTIVITIES = [{
     minAge: 8,
     course: true,
     courseDays: 3,
+    friendFree: true,
     experienceNeeded: "Beginner",
     image: "images/horse-whisperer.jpg",
     imagePosition: "center 20%"
@@ -496,6 +499,8 @@ const ACTIVITIES = [{
     durations: ["1hr", "1.5hr"],
     maxPeople: 2,
     grooming: true,
+    noExperience: true,
+    friendFree: true,
     experienceNeeded: "Beginner",
     image: "images/grooming.jpg"
   }, {
@@ -572,10 +577,16 @@ const RIDE_SLOTS = {
   "1.5hr": ["8:00am", "4:30pm"],
   "2hr":   ["8:00am", "4:00pm"]
 };
-// Join Up, Horse grooming and Group Clinic each have their own fixed start
-// times, flat arrays independent of duration.
+// Join Up and Group Clinic each have their own fixed start times, flat arrays
+// independent of duration.
 const JOINUP_SLOTS = ["8:30am", "9:30am"];
-const GROOMING_SLOTS = ["8:30am", "9:30am", "10:30am"]; // masterclass = "Horse grooming"
+// masterclass = "Horse grooming". Simone, 26 Dec 2026: only 10:00-12:00 and
+// 15:00-16:00, and the session has to finish inside the window, so 1.5hr is
+// morning only.
+const GROOMING_SLOTS = {
+  "1hr":   ["10:00am", "11:00am", "3:00pm"],
+  "1.5hr": ["10:00am", "10:30am"]
+};
 const GROUPCLINIC_SLOTS = ["8:30am"];
 const DRESSAGE_SLOTS = ["8:30am", "9:30am"];
 // Simone's standard course schedule (her message, 10 Sep 2026):
@@ -623,7 +634,7 @@ function slotsFor(actObj, duration, dates) {
   else if (actObj.id === "photo_beach") list = RIDE_SLOTS[duration] || [];
   else if (actObj.riding) list = RIDE_SLOTS[duration] || [];
   else if (actObj.id === "joinup") list = JOINUP_SLOTS;
-  else if (actObj.id === "masterclass") list = GROOMING_SLOTS;
+  else if (actObj.id === "masterclass") list = GROOMING_SLOTS[duration] || [];
   else if (actObj.id === "groupclinic") list = GROUPCLINIC_SLOTS;
   else list = [];
   // Closed Saturday afternoon. For a multi-day course, one Saturday in the set
@@ -920,7 +931,7 @@ const T = {
       photo_cottages: "Rustic wooden cottage interior for fashion, pre-wedding or personal shoots. Priced by availability of cottage, or you can choose our designated photoshoot cottage (with no pool). Location only, no horses included. Photos are taken inside the cottage or the private garden. Entering the paddocks and touching the horses is not permitted.",
       whisper: "A 3-day, 10-hour course spread over Monday, Tuesday and Thursday. Two 3.5-hour sessions to build the basics, then a 3-hour session to bring it together. Includes 2 hours of grooming or choice of another related activity, starting 8:30am on Monday and Tuesday and 9:00am on Thursday, finishing at midday. Open to all levels, no experience needed. This course is for two people, so bring your friend!",
       joinup: "An introduction to natural horsemanship. Learn to 'join up' a horse so it chooses to stay with you. Hands-on, no riding.",
-      masterclass: "Learn the finer art of grooming, with tips for Bali's damp, hot climate, from the stable manager, plus Q&A.",
+      masterclass: "Price is per horse, for 1 person. Bring a friend for free! Always 1 horse, max. 2 people. Times: only between 10am-12pm or 3-4pm (1.5 hr in the morning only). Learn the finer art of grooming, with tips for Bali's damp, hot climate, from the stable manager, plus Q&A.",
       groupclinic: "A hands-on session in leadership, communication and trust, taught through the horse. Working in the arena, your group learns to read body language, hold presence and earn cooperation without force, the same skills you'd use in any team setting. Popular with women's groups, business teams, and friend groups that love horses. No riding experience needed, since this is also only groundwork. Up to 6 people, 1.5 hours, IDR 6,000,000 per session as a flat group rate.",
     }
   },
@@ -1154,7 +1165,7 @@ const T = {
       photo_cottages: "Interior cottage kayu rustic untuk fashion, prewedding, atau pemotretan pribadi. Harga tergantung ketersediaan cottage, atau Anda dapat memilih cottage pemotretan khusus kami (tanpa kolam renang). Hanya lokasi, tanpa kuda. Foto diambil di dalam cottage atau di taman pribadi. Dilarang memasuki padang dan menyentuh kuda.",
       whisper: "Kursus 3 hari, 10 jam, berlangsung pada Senin, Selasa, dan Kamis. Dua sesi 3,5 jam untuk membangun dasar-dasarnya, lalu satu sesi 3 jam untuk menyatukan semuanya. Termasuk 2 jam grooming atau pilihan aktivitas terkait lainnya, dimulai pukul 08.30 pada Senin dan Selasa, dan 09.00 pada Kamis, selesai pukul 12.00. Terbuka untuk semua level, tidak perlu pengalaman. Kursus ini untuk dua orang, jadi ajak teman Anda!",
       joinup: "Pengantar natural horsemanship. Belajar 'join up' agar kuda memilih untuk tetap bersama Anda. Praktik langsung, tanpa berkuda.",
-      masterclass: "Pelajari seni grooming yang lebih halus, dengan tips untuk iklim Bali yang lembap dan panas, dari manajer kandang, plus tanya jawab.",
+      masterclass: "Harga per kuda, untuk 1 orang. Ajak teman gratis! Selalu 1 kuda, maksimal 2 orang. Waktu: hanya jam 10.00-12.00 atau 15.00-16.00 (1,5 jam hanya pagi hari). Pelajari seni grooming yang lebih halus, dengan tips untuk iklim Bali yang lembap dan panas, dari manajer kandang, plus tanya jawab.",
       groupclinic: "Sesi praktik tentang kepemimpinan, komunikasi, dan kepercayaan, diajarkan melalui kuda. Bekerja di arena, kelompok Anda belajar membaca bahasa tubuh, menjaga kehadiran diri, dan mendapatkan kerja sama tanpa paksaan, keterampilan yang sama yang Anda gunakan dalam situasi tim apa pun. Populer di kalangan kelompok wanita, tim bisnis, dan kelompok pertemanan yang menyukai kuda. Tidak perlu pengalaman berkuda, karena ini juga hanya groundwork. Hingga 6 orang, 1,5 jam, IDR 6.000.000 per sesi sebagai tarif kelompok tetap.",
     }
   },
@@ -1388,7 +1399,7 @@ const T = {
       photo_cottages: "Интерьер рустикального деревянного коттеджа для fashion, love story или личных съёмок. Цена зависит от наличия коттеджа, либо вы можете выбрать наш специальный коттедж для съёмок (без бассейна). Только локация, без лошадей. Съёмка проходит внутри коттеджа или в приватном саду. Заходить в загоны и трогать лошадей нельзя.",
       whisper: "Трёхдневный курс на 10 часов, проходит в понедельник, вторник и четверг. Два занятия по 3,5 часа для освоения основ, затем занятие на 3 часа, чтобы собрать всё воедино. Включает 2 часа грумминга или другой связанной активности на выбор, начало в 8:30 в понедельник и вторник и в 9:00 в четверг, окончание в 12:00. Подходит для любого уровня, опыт не требуется. Курс рассчитан на двоих, так что берите с собой друга!",
       joinup: "Введение в natural horsemanship. Научитесь делать join up, чтобы лошадь сама выбирала оставаться с вами. Практика, без верховой езды.",
-      masterclass: "Освойте тонкое искусство груминга с советами для влажного и жаркого климата Бали, от менеджера конюшни, плюс вопросы и ответы.",
+      masterclass: "Цена указана за одну лошадь, для 1 человека. Приведите друга бесплатно! Всегда 1 лошадь, максимум 2 человека. Время: только с 10:00 до 12:00 или с 15:00 до 16:00 (1,5 часа только утром). Освойте тонкое искусство груминга с советами для влажного и жаркого климата Бали, от менеджера конюшни, плюс вопросы и ответы.",
       groupclinic: "Практическое занятие по лидерству, коммуникации и доверию через работу с лошадью. Работая на арене, ваша группа учится читать язык тела, удерживать присутствие и добиваться сотрудничества без принуждения, те же навыки, что пригодятся в любой командной обстановке. Популярно среди женских групп, бизнес-команд и компаний друзей, которые любят лошадей. Опыт верховой езды не требуется, так как это тоже только работа с земли. До 6 человек, 1,5 часа, IDR 6 000 000 за сессию как фиксированная групповая цена.",
     }
   }
@@ -3542,6 +3553,8 @@ function App() {
   // joinup, whisper, masterclass and groupclinic. The weight guidance inside the
   // flow is gated separately on showWeight, since most Lessons never ask weight.
   const canBookForOther = !isPhotoshoot;
+  // Photoshoots and Horse grooming never ask about riding experience.
+  const asksExperience = !isPhotoshoot && actObj?.noExperience !== true;
   const isWhisper = activity === "whisper";
   // "Rider" for the Rides category, "Model" for Photoshoots (Simone, 8 Nov 2026),
   // "Person" for Lessons.
@@ -3623,7 +3636,7 @@ function App() {
     const ageNum = parseInt(r.age, 10);
     const ageOk = isPhotoshoot || (r.age !== "" && !isNaN(ageNum) && ageNum > 0 && ageNum < 120);
     const minorOk = isNaN(ageNum) || ageNum >= 18 || r.permission;
-    return r.name.trim() && ageOk && (!showWeight || r.weight) && (isPhotoshoot || r.experience) && minorOk;
+    return r.name.trim() && ageOk && (!showWeight || r.weight) && (!asksExperience || r.experience) && minorOk;
   });
   const ridersComplete = ridersFilled && !anyOverMax && !tooManyHeavy && !anyUnderMinAge;
   const detailsComplete = !!duration && !!numPeople && (!needsGrooming || !!grooming) && ridersComplete && (!isPhotoshoot || photographerAddon !== null) && (!isPhotoshoot || shootInfoComplete(shootInfo, numPeople));
@@ -3835,7 +3848,7 @@ function App() {
     // Index-aligned per-rider lists: ages[i], weights[i] and experience[i] are
     // the same person. Names are deliberately NOT logged, here or anywhere else.
     // Returns "" rather than ",," when a field was never asked (photoshoots skip
-    // age and experience), so an empty cell reads as "not collected".
+    // age and experience, Horse grooming skips experience), so an empty cell reads as "not collected".
     const riderList = key => {
       const vals = riders.map(r => (r[key] === undefined || r[key] === null) ? "" : String(r[key]));
       return vals.some(v => v !== "") ? vals.join(",") : "";
@@ -4108,7 +4121,7 @@ function App() {
     className: "act-titledesc"
   }, /*#__PURE__*/React.createElement("div", {
     className: "act-name"
-  }, t.activities[item.id]), item.id === "whisper" && /*#__PURE__*/React.createElement("div", {
+  }, t.activities[item.id]), item.friendFree && /*#__PURE__*/React.createElement("div", {
     className: "free-chip"
   }, "🎁 " + t.friendFree), t.descs[item.id] ? /*#__PURE__*/React.createElement("div", {
     className: "act-desc" + (expandedDescs["act-" + item.id] ? " expanded" : ""),
@@ -4555,7 +4568,7 @@ function App() {
       className: "ww-title"
     }, t.w4Title), /*#__PURE__*/React.createElement("div", {
       className: "ww-body"
-    }, bodyWithLessonsLink(t.w4Body, t.lessonsToken, goToLessons)))))), !isPhotoshoot && /*#__PURE__*/React.createElement("div", {
+    }, bodyWithLessonsLink(t.w4Body, t.lessonsToken, goToLessons)))))), asksExperience && /*#__PURE__*/React.createElement("div", {
       className: "rider-field"
     }, /*#__PURE__*/React.createElement("div", {
       className: "field-label"

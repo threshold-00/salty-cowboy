@@ -286,11 +286,13 @@ Lunge Lesson has been removed entirely (activity, pricing, copy, all three langu
 
 **Lesson start times (each activity has its own flat, duration-independent list, 29 Aug 2026 LESSON-SLOTS-SPLIT):**
 - Join Up: 8:30am, 9:30am
-- Horse grooming: 8:30am, 9:30am, 10:30am
+- Horse grooming (26 Dec 2026 GROOMING-UPDATE, Simone): only 10:00-12:00 and 15:00-16:00, and the session must finish inside the window. So `GROOMING_SLOTS` is keyed by duration: 1hr 10:00am, 11:00am, 3:00pm; 1.5hr 10:00am, 10:30am. The 3:00pm start drops on Saturdays (closed Saturday afternoon). Any older line here that calls grooming's slots flat, morning-only or 8:30/9:30/10:30am is superseded.
 - Group Clinic: 8:30am only
 - Dressage Masterclass: 8:30am, 9:30am
 
 These replace the old shared three-times table (9:30am/10:30am/3:00pm) that Join Up, Horse grooming and Group Clinic all used to draw from, and Dressage's old four-slot table (9:00am/10:00am/4:00pm/5:00pm). All the new slots sit before noon, so the existing Saturday-afternoon closure filter no longer removes anything from any of these four activities, Saturday availability now equals weekday availability for them. Horse grooming's 1.5hr price (IDR 1,875,000) is calculated as 1.5× the 1hr price, per Ro; awaiting Simone's sign-off like the other derived prices below.
+
+**Horse grooming** (26 Dec 2026 GROOMING-UPDATE, Simone): price is per horse for 1 person, a friend joins free, always 1 horse, max 2 people. `noExperience: true` removes the riding experience question (`asksExperience`), so the WhatsApp message and booking log carry none for it. `friendFree: true` shows the "Bring a friend for free" chip, shared with the Horse Whisperer Course. The description states the times, so change it and `GROOMING_SLOTS` together (English is also in `content.js`).
 
 **Group Clinic:** the C31 leadership-through-horses copy. 3 to 6 people, 1.5 hr fixed, IDR 6,000,000 flat per session, single 8:30am start time. No riding experience required (ground-based, no weight selector). Title is "Group Clinic (Leadership/horsemanship class)" in all three languages (29 Aug 2026 GROUPCLINIC commit; the parenthetical stays in English in every language). Minimum group size of 3 is enforced by `peopleOptions()`, which now reads a `minPeople` field alongside `maxPeople`, so "1" and "2" are never offered as selectable group-size pills for this activity; `initRiders()` also clamps defensively to the activity's `minPeople` when set. Card image: `images/group-clinic.jpg` (7 Oct 2026 GROUPCLINIC-PHOTO-SWAP), the groundwork-in-arena photo that previously sat on the Horse Whisperer card. Replaces `images/group-clinic.avif`, which is removed from the repo entirely, not kept as a fallback.
 
