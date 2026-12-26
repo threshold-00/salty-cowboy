@@ -106,7 +106,7 @@ has('slotsFor final fallback is an empty list, not a shared lesson table', 'else
 // joinup/groupclinic/dressage's slots all sit before
 // noon, so the Saturday-afternoon filter (slotHour < 12) is a structural
 // no-op for them: Saturday-safe now equals weekday for these activities.
-has('Saturday filter still present (drops the Horse grooming 3:00pm start; a no-op for the morning-only lessons)', 'if (dates && dates.length && dates.some(isSaturday)) {\n    list = list.filter(s => slotHour(s) < 12);\n  }');
+has('Saturday filter still present (drops the Horse grooming 3:00pm start; a no-op for the morning-only lessons)', 'if (dates && dates.length && dates.some(isMorningOnly)) {\n    list = list.filter(s => slotHour(s) < 12);\n  }');
 
 // ─── Horse Whisperer: 4-day Mon/Tue/Thu/Fri ────────────────────────────────
 // WHISPER-FIXED-SCHEDULE (10 Sep 2026). Simone's own words: "We usually
@@ -114,7 +114,7 @@ has('Saturday filter still present (drops the Horse grooming 3:00pm start; a no-
 // 9.00-12.00. If people need to customize times they can text me." The old
 // 8:30/9:30am pair was a choice she does not offer, applied one time to all
 // three days, and hid that Thursday starts later.
-has('WHISPER_TIME is the single canonical value that reaches the WhatsApp payload, the summary line and the booking log', 'const WHISPER_TIME = "Mon & Tue 8:30am, Thu 9:00am";');
+has('WHISPER_TIME is the single canonical value that reaches the WhatsApp payload, the summary line and the booking log', 'let WHISPER_TIME = "Mon & Tue 8:30am, Thu 9:00am";');
 has('WHISPER_SLOTS is that one value, so availableSlots, the drop effect and section1Complete keep working with no special cases', 'const WHISPER_SLOTS = [WHISPER_TIME];');
 has('the fixed time is auto-selected once the course week is picked, since there is nothing for the customer to choose', 'if (isWhisper && datesComplete && selectedTime !== WHISPER_TIME) setSelectedTime(WHISPER_TIME);');
 has('step 1 renders the schedule read-only for the whisper course instead of pickable slot cards', 'isWhisper ? /*#__PURE__*/React.createElement("div", {\n    className: "whisper-schedule"');
@@ -127,7 +127,7 @@ has('en copy tells the customer to message Simone for different times, which is 
 // counts substrings across the whole file with no function or const scoping
 // (see TODOS.md). Pin the old WHISPER_SLOTS line itself instead.
 missing('the old whisper 8:30/9:30am pair is gone; 9:30am survives elsewhere because Join Up and Dressage really do run it', 'const WHISPER_SLOTS = ["8:30am", "9:30am"]');
-has('isWhisper blocks Wed + Fri + Sat (Friday added 29 Aug 2026 WHISPER-3DAY, runs Mon/Tue/Thu only)', 'if (isWhisper && (dow === 3 || dow === 5 || dow === 6)) return false;');
+has('isWhisper blocks Wed + Fri + Sat (Friday added 29 Aug 2026 WHISPER-3DAY, runs Mon/Tue/Thu only)', 'if (isCourse && !COURSE_DOWS.includes(dow)) return false;');
 
 // ─── slotsFor routes correctly ───────────────────────────────────────────
 has('slotsFor paddock/stable/cottages routing', 'photo_paddock" || actObj.id === "photo_stable" || actObj.id === "photo_cottages") list = SESSION_SLOTS');
@@ -181,7 +181,7 @@ missing('price-reveal-basis JSX span removed along with priceBasis', 'className:
 // formula off whichever duration the customer picked for the shoot itself.
 missing('old PHOTOGRAPHER_TIERS lookup table is gone', 'const PHOTOGRAPHER_TIERS = {');
 has('photographerAddonPrice formula declared', 'function photographerAddonPrice(duration) {');
-has('formula flat rate: IDR 2,000,000 and 20 photos per hour (1 Sep 2026 PHOTOG-PRICE-FLAT, replaces the old 2,500,000-anchored block formula), giving 1hr 2,000,000/20, 1.5hr 3,000,000/30, 2hr 4,000,000/40, 3hr 6,000,000/60 (Ro\'s three given figures plus the 3hr extrapolation she approved)', 'return { price: hours * 2000000, photos: hours * 20 };');
+has('formula flat rate: IDR 2,000,000 and 20 photos per hour (1 Sep 2026 PHOTOG-PRICE-FLAT, replaces the old 2,500,000-anchored block formula), giving 1hr 2,000,000/20, 1.5hr 3,000,000/30, 2hr 4,000,000/40, 3hr 6,000,000/60 (Ro\'s three given figures plus the 3hr extrapolation she approved)', 'return { price: Math.round(hours * 2000000), photos: Math.round(hours * 20) };');
 has('durationHrLabel helper declared',   'function durationHrLabel(duration) {');
 has('photographer choice is three-state, null until picked (8 Nov 2026 PHOTOG-CHOICE-REQUIRED)', 'const [photographerAddon, setPhotographerAddon] = useState(null);');
 has('addon price computed off current duration', 'const addonForDuration = isPhotoshoot ? photographerAddonPrice(duration) : null;');
@@ -409,8 +409,8 @@ missing('no leftover "Salty Cowboys" plural anywhere (3 Sep 2026 BRAND-NAME-SING
 has('en daysSelected says 3',      'daysSelected: "of 3 days selected"');
 has('en courseWeekNote Mon/Tue/Thu (Friday dropped)', 'courseWeekNote: "The course runs Monday, Tuesday and Thursday, all within a single week."');
 has('en whisperHintPre says 3 days', 'whisperHintPre: "The horse whisperer course goes over 3 days. "');
-has('WhatsApp course line now carries the actual per-day times, so Simone can see at a glance whether a booking matches her standard schedule', 'lines.push("Course runs Mon 8:30am-12:00pm, Tue 8:30am-12:00pm, Thu 9:00am-12:00pm, all within one week");');
-has('WhatsApp activity line overrides whisper\'s duration suffix to "3 to 3.5 hr/day"', 'const activityDurationSuffix = actObj && actObj.id === "whisper" ? "3 to 3.5 hr/day" : durationLabel;');
+has('WhatsApp course line now carries the actual per-day times, so Simone can see at a glance whether a booking matches her standard schedule', 'days: "Course runs Mon 8:30am-12:00pm, Tue 8:30am-12:00pm, Thu 9:00am-12:00pm, all within one week"');
+has('WhatsApp activity line overrides whisper\'s duration suffix to "3 to 3.5 hr/day"', 'const activityDurationSuffix = actObj && actObj.id === "whisper" ? COURSE_LINE.perDay : durationLabel;');
 missing('no lang copy mentions Friday for whisper (en)', 'Monday, Tuesday, Thursday and Friday');
 missing('no lang copy mentions Friday for whisper (id)', 'Senin, Selasa, Kamis, dan Jumat');
 missing('no lang copy mentions Friday for whisper (ru)', 'понедельникам, вторникам, четвергам и пятницам');
@@ -464,9 +464,9 @@ has('id addon title', 'addonTitle: "Tambahkan fotografer Salty Cowboy:"');
 has('ru addon title', 'addonTitle: "Добавить фотографа Salty Cowboy:"');
 has('WhatsApp payload addon line also uses "Salty Cowboy" (always English, sent to Simone)', 'Add-on: Salty Cowboy photographer (');
 missing('old addonTiers translation arrays are gone (3 langs, no independent tier list anymore)', 'addonTiers: [');
-has('en sessionNote one per week ("accepted" -> "taken", 29 Aug 2026 WHISPER-3DAY wording)', 'Only one course booking is taken per week.');
-has('id sessionNote one per week', 'Hanya satu pemesanan kursus yang diterima per minggu.');
-has('ru sessionNote one per week', 'В неделю принимается только одна бронь на курс.');
+has('en sessionNote one per week ("accepted" -> "taken", 29 Aug 2026 WHISPER-3DAY wording)', 'Only one course booking is taken per week.', 2);
+has('id sessionNote one per week', 'Hanya satu pemesanan kursus yang diterima per minggu.', 2);
+has('ru sessionNote one per week', 'В неделю принимается только одна бронь на курс.', 2);
 
 // ─── Step 2 now includes the calendar (no separate "calendar" screen) ─────
 has('step calc still collapses to 3 dots: the new category screen shares dot 1 with the activity screen, so promoting it to its own screen did not add a fourth step to the indicator', 'const step = (screen === "category" || screen === "activity") ? 1 : screen === "riders" ? 2 : 3;');
@@ -622,11 +622,11 @@ has('sel-title (selected single-date readout) now a bordered field (diff #5)', '
 
 // ─── docs/step2-figma-parity-batch.md, Commit 3: activity header ──────────
 has('.detail-header-card CSS added, light bordered card (diff #1)', '.detail-header-card {\n  background: #fff;\n  border: 1px solid var(--fog);\n  border-radius: 14px;\n  padding: 20px 20px 18px;\n  margin-top: -48px;\n  margin-bottom: 22px;\n}');
-has('title and description sit in the light detail-header-card, no background image (diff #1); marginTop conditionally zeroed for isPhotoshoot (PHOTO-GALLERY commit), since photoshoot pages have no image band above the card for the base -48px overlap to land on', 'className: "detail-header-card",\n    style: isPhotoshoot ? { marginTop: 0 } : undefined\n  }, /*#__PURE__*/React.createElement("h2", {\n    className: "section-title"\n  }, t.activities[actObj?.id])');
+has('title and description sit in the light detail-header-card, no background image (diff #1); marginTop conditionally zeroed for isPhotoshoot (PHOTO-GALLERY commit), since photoshoot pages have no image band above the card for the base -48px overlap to land on', 'className: "detail-header-card",\n    style: showsGallery ? { marginTop: 0 } : undefined\n  }, /*#__PURE__*/React.createElement("h2", {\n    className: "section-title"\n  }, t.activities[actObj?.id])');
 
 // ─── PHOTO-GALLERY commit: photoshoot pages get a 4-thumbnail gallery ────
-has('gallery-row renders for isPhotoshoot activities only, right where the image band used to sit; each thumb shows actObj.gallery[i] as a background-image when present (falls back to the plain --fog placeholder for any activity without a gallery array) and opens the lightbox at its own index on click', 'isPhotoshoot && /*#__PURE__*/React.createElement("div", {\n    className: "gallery-row"\n  }, [0, 1, 2, 3].map(i => /*#__PURE__*/React.createElement("div", {\n    key: i,\n    className: "gallery-thumb",\n    style: actObj?.gallery?.[i] ? {\n      backgroundImage: "url(" + actObj.gallery[i] + ")",\n      backgroundSize: "cover",\n      backgroundPosition: "center"\n    } : undefined,\n    onClick: () => setLightboxIndex(i)\n  })))');
-has('detail-header-image band gated on !isPhotoshoot, so photoshoot pages get the gallery row instead, every other category unchanged', '!isPhotoshoot && /*#__PURE__*/React.createElement("div", {\n    className: "detail-header-image",');
+has('gallery-row renders for isPhotoshoot activities only, right where the image band used to sit; each thumb shows actObj.gallery[i] as a background-image when present (falls back to the plain --fog placeholder for any activity without a gallery array) and opens the lightbox at its own index on click', 'showsGallery && /*#__PURE__*/React.createElement("div", {\n    className: "gallery-row"\n  }, [0, 1, 2, 3].map(i => /*#__PURE__*/React.createElement("div", {\n    key: i,\n    className: "gallery-thumb",\n    style: actObj?.gallery?.[i] ? {\n      backgroundImage: "url(" + actObj.gallery[i] + ")",\n      backgroundSize: "cover",\n      backgroundPosition: "center"\n    } : undefined,\n    onClick: () => setLightboxIndex(i)\n  })))');
+has('detail-header-image band gated on !isPhotoshoot, so photoshoot pages get the gallery row instead, every other category unchanged', '!showsGallery && /*#__PURE__*/React.createElement("div", {\n    className: "detail-header-image",');
 has('.gallery-row is a direct child of .body, same wrapper as section 1\'s box, so it inherits the same 623px content width for free with no extra width rule', '.gallery-row {\n  display: flex;\n  gap: 8px;\n  margin-bottom: 22px;\n}');
 has('.gallery-thumb reuses --fog (same placeholder fill as .detail-header-image) and the page\'s existing 14px border-radius, no new tokens introduced; cursor:pointer added now that it opens the lightbox', '.gallery-thumb {\n  flex: 1;\n  aspect-ratio: 1;\n  background: var(--fog);\n  border-radius: 14px;\n  cursor: pointer;\n}');
 
@@ -1061,7 +1061,7 @@ has('.step2-section-box CSS matches the card system (same border/radius/padding 
 has('section 1 box wraps heading1 through cal-selection-panel (grooming and heading2 sit outside it, correctly starting section 2\'s box instead)', 'isPhotoshoot && /*#__PURE__*/React.createElement("span", {\n    className: "byo-chip"\n  }, t.byoPhotographer), /*#__PURE__*/React.createElement("div", {\n    className: "step2-section-box"\n  }, /*#__PURE__*/React.createElement("h3", {\n    className: "section-title section-title-toggle"');
 has('section 1 box closes and section 2 box opens at the cal-selection-panel/grooming boundary, grooming is the first child inside section 2\'s box even though it renders before heading2', 'React.createElement("div", {\n    className: "step2-section-box"\n  }, needsGrooming && /*#__PURE__*/React.createElement("div", {\n    className: "fu2",');
 has('section 2 box closes right after the photographer addon-group (1 Sep 2026 RIDER-INFO-UNDER-SUMMARY: booking-for-other moved out from here to its own card under the booking summary, restoring the pre-BOOKING-FOR-OTHER adjacency), then the section-2 blocked-note, immediately before section 3\'s own top-level div begins', '")"))))), blockedSection === 2 && /*#__PURE__*/React.createElement("div", {\n    className: "blocked-note"\n  }, /*#__PURE__*/React.createElement("span", null, t.section2Blocked), /*#__PURE__*/React.createElement("button", {\n    className: "blocked-note-close",\n    type: "button",\n    onClick: () => setBlockedSection(null)\n  }, "✕")), screen === "riders" && /*#__PURE__*/React.createElement("div", {\n    className: "step2-section-box fu step2-block"');
-has('header material (image band, header card, isWhisper hint, byo-chip) stays outside/above both section boxes, not swept into section 1\'s box', 'className: "detail-header-card",\n    style: isPhotoshoot ? { marginTop: 0 } : undefined\n  }, /*#__PURE__*/React.createElement("h2", {\n    className: "section-title"\n  }, t.activities[actObj?.id]), /*#__PURE__*/React.createElement("p", {\n    className: "detail-desc"\n  }, formatIntro(t.descs[actObj?.id])), inclusionBlock(t, actObj?.id)), isWhisper && /*#__PURE__*/React.createElement("p", {\n    className: "section-hint"');
+has('header material (image band, header card, isWhisper hint, byo-chip) stays outside/above both section boxes, not swept into section 1\'s box', 'className: "detail-header-card",\n    style: showsGallery ? { marginTop: 0 } : undefined\n  }, /*#__PURE__*/React.createElement("h2", {\n    className: "section-title"\n  }, t.activities[actObj?.id]), /*#__PURE__*/React.createElement("p", {\n    className: "detail-desc"\n  }, formatIntro(t.descs[actObj?.id])), inclusionBlock(t, actObj?.id)), isWhisper && /*#__PURE__*/React.createElement("p", {\n    className: "section-hint"');
 
 // ─── Figma spacing audit, Step 1 (activity picker) ────────────────────────
 // Applies the non-flagged resolved values from the export audit: content
@@ -1194,7 +1194,7 @@ has('logEvent swallows everything else', '} catch (e) {\n    console.warn("[log]
 // across the whole file and cannot scope an assertion to a function body, so
 // nothing here can prove `riders` or `notes` never reach sendBeacon. Pinning
 // the exact source block catches an edit to bookingLogRow and nothing more.
-has('bookingLogRow is a whitelist: rider NAMES and notes text are absent by construction, notes contributes only a boolean', 'return {\n      ts_client: new Date().toISOString(),\n      ref: ref,\n      session_id: SESSION_ID,\n      lang: lang,\n      activity_id: actObj ? actObj.id : "",\n      duration: duration || "",');
+has('bookingLogRow is a whitelist: rider NAMES and notes text are absent by construction, notes contributes only a boolean', 'return {\n      ts_client: new Date().toISOString(),\n      ref: ref,\n      session_id: SESSION_ID,\n      lang: lang,\n      activity_id: actObj && !actObj.added ? actObj.id : "",\n      duration: actObj && actObj.added ? T.en.activities[actObj.id] + ", " + duration : duration || "",');
 // Needle keeps the colon: this file counts substrings across the whole file, so a
 // bare 'is_course' also matches the comment in index.html explaining the removal.
 missing('is_course is dropped in schema v2: it restated activity_id, since whisper is the only activity with course: true', 'is_course:');
@@ -1214,8 +1214,8 @@ missing('rider names are never passed to riderList', 'riderList("name")');
 has('the log schema version is bumped to 2 so v1 rows stay readable without the three new columns', 'const LOG_SCHEMA_V = 2;');
 has('numeric totalPrice is logged, not the "IDR 1,234" display string', 'total_price: totalPrice,\n      has_notes: !!(notes && notes.trim()),');
 has('outcome and horse ship as empty columns from day one; adding a column to a live log is a migration', 'outcome: "",\n      horse: ""');
-has('activity id is logged, not the whole activity object', 'activity_id: actObj ? actObj.id : "",');
-has('duration logs the raw state value so the column stays groupable in a pivot', 'duration: duration || "",');
+has('activity id is logged, not the whole activity object', 'activity_id: actObj && !actObj.added ? actObj.id : "",');
+has('duration logs the raw state value so the column stays groupable in a pivot', ': duration || "",');
 
 has('ref is generated per booking from an alphabet with no I/O/0/1, since it gets read off a phone screen', 'const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";');
 has('the ref is appended to the outbound message so a sheet row can be matched back to Simone\'s WhatsApp thread', 'const ref = newRef();\n    const outbound = message + "\\n_Ref: " + ref + "_";');
@@ -1234,11 +1234,11 @@ has('resetAll clears the sending latch, so "Book another" is not permanently dis
 // a month left the remaining days in a month the calendar was not showing.
 has('course days are Mon, Tue, Thu as a single source of truth', 'const COURSE_DOWS = [1, 2, 4];');
 has('courseWeekDates walks from the Monday of the containing week, letting Date normalise a month or year overflow', 'const monday = new Date(s.y, s.m, s.d + (dow === 0 ? -6 : 1 - dow));\n  return COURSE_DOWS.map(function (target) {');
-has('courseWeekBookable requires ALL THREE days to be ahead, which is what stops the dead end', 'return courseWeekDates(s).every(function (x) {\n    return !isPastDate(x.y, x.m, x.d);\n  });');
+has('courseWeekBookable requires ALL THREE days to be ahead, which is what stops the dead end', 'return courseWeekDates(s).every(function (x) {\n    return !isPastDate(x.y, x.m, x.d) && !isClosedDay(x.y, x.m, x.d);\n  });');
 has('one tap selects the whole course week; tapping a selected day clears it', 'if (isCourse) {\n      setSelectedDates(isDaySelected(day) ? [] : courseWeekDates(here));\n      setSelectedTime(null);\n      return;\n    }');
 has('removing one course day removes the week, rather than leaving 2 of 3 and a silently disabled Send button', 'if (isCourse) {\n      setSelectedDates([]);\n      setSelectedTime(null);\n      return;\n    }\n    setSelectedDates(prev => prev.filter(s => !(s.y === target.y');
 has('the past-date check still runs first, so a past Monday is rejected before any course logic', 'function isAvailableDay(day) {\n    if (isPastDate(calYear, calMonth, day)) return false;');
-has('Wed/Fri/Sat stay closed for the whisper course', 'if (isWhisper && (dow === 3 || dow === 5 || dow === 6)) return false;');
+has('Wed/Fri/Sat stay closed for the whisper course', 'if (isCourse && !COURSE_DOWS.includes(dow)) return false;');
 
 // ─── WHISPER-FIXED-SCHEDULE, customer-facing copy ────────────────────────
 // The activity description advertised a start time Simone does not offer, so
@@ -1374,8 +1374,8 @@ has('people counts say model/models on photoshoots', '(isPhotoshoot ? (numPeople
 // the Lessons intro stops promising a Dressage exception that isn't on screen.
 has('dressage is flagged hidden', 'id: "dressage",\n    // Hidden from Lessons');
 has('dressage hidden: true line present', '    hidden: true,\n    durations: ["50min"]');
-has('ACTIVITIES drops hidden items', '}].map(c => ({ ...c, items: c.items.filter(item => !item.hidden) }));');
-has('DRESSAGE_LISTED derived from ALL_ACTIVITIES', 'const DRESSAGE_LISTED = ALL_ACTIVITIES.some(a => a.id === "dressage");');
+has('ACTIVITIES drops hidden items', '}].map(c => ({ ...c, all: c.items, items: c.items.filter(item => !item.hidden) }));');
+has('DRESSAGE_LISTED derived from ALL_ACTIVITIES', 'let DRESSAGE_LISTED = ALL_ACTIVITIES.some(a => a.id === "dressage");');
 has('deep links only resolve to a listed activity', 'if (ACTIVITY_SLUGS[id] === slug && ALL_ACTIVITIES.some(a => a.id === id)) return id;');
 has('en ground-only Lessons intro', 'introLessonsGround: "Every session is off-saddle. You\'ll be working hand in hand');
 has('id ground-only Lessons intro', 'introLessonsGround: "Setiap sesi dilakukan tanpa berkuda.');
@@ -1435,7 +1435,7 @@ has('rules for all rides: defaults are the current business rules (20 Dec 2026 A
 has('weight bands read the rules', 'if (n <= RULES.heavyFrom) return "w2";\n  if (n <= RULES.weightMax) return "w3";');
 has('the heavier-rider cap reads the rules', 'const tooManyHeavy = heavyCount > RULES.maxHeavy;');
 has('a bad rules object is ignored as a whole, never half-applied', 'return ok ? r : null;');
-has('guided rides take their group size from the rules', 'for (const a of ALL_ACTIVITIES) if (a.guidedRide) a.maxPeople = r.maxRiders;');
+has('guided rides take their group size from the rules', 'if (a.guidedRide) a.maxPeople = RULES.maxRiders;');
 has('an edited price applies to every language, so a Russian or Bahasa customer pays the same', 'for (const L of Object.keys(T)) if (T[L].prices && T[L].prices[id] && T[L].prices[id][i]) T[L].prices[id][i].v = v;');
 has('setContent resets to the defaults before laying the edits on top', 'applyContentOverrides(SC_DEFAULTS);\n      applyContentOverrides(c);\n      renderApp();');
 

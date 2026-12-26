@@ -3,43 +3,178 @@
  "activities": [
   {
    "id": "beach",
-   "category": "Rides"
+   "category": "Rides",
+   "hidden": false,
+   "durations": [
+    "1hr",
+    "1.5hr"
+   ],
+   "minPeople": 1,
+   "maxPeople": 5,
+   "perPerson": true,
+   "photoshoot": false,
+   "guidedRide": true,
+   "course": false,
+   "slug": "beach-ride"
   },
   {
    "id": "insta",
-   "category": "Rides"
+   "category": "Rides",
+   "hidden": false,
+   "durations": [
+    "2hr"
+   ],
+   "minPeople": 1,
+   "maxPeople": 5,
+   "perPerson": true,
+   "photoshoot": false,
+   "guidedRide": true,
+   "course": false,
+   "slug": "insta-ride"
   },
   {
    "id": "photo_beach",
-   "category": "Photoshoots"
+   "category": "Photoshoots",
+   "hidden": false,
+   "durations": [
+    "1hr",
+    "1.5hr"
+   ],
+   "minPeople": 1,
+   "maxPeople": 2,
+   "perPerson": false,
+   "photoshoot": true,
+   "guidedRide": false,
+   "course": false,
+   "slug": "beach-photoshoot"
   },
   {
    "id": "photo_stable",
-   "category": "Photoshoots"
+   "category": "Photoshoots",
+   "hidden": false,
+   "durations": [
+    "1hr",
+    "1.5hr",
+    "2hr",
+    "3hr"
+   ],
+   "minPeople": 1,
+   "maxPeople": 5,
+   "perPerson": false,
+   "photoshoot": true,
+   "guidedRide": false,
+   "course": false,
+   "slug": "stable-photoshoot"
   },
   {
    "id": "photo_paddock",
-   "category": "Photoshoots"
+   "category": "Photoshoots",
+   "hidden": false,
+   "durations": [
+    "1hr",
+    "1.5hr",
+    "2hr",
+    "3hr"
+   ],
+   "minPeople": 1,
+   "maxPeople": 5,
+   "perPerson": false,
+   "photoshoot": true,
+   "guidedRide": false,
+   "course": false,
+   "slug": "paddock-photoshoot"
   },
   {
    "id": "photo_cottages",
-   "category": "Photoshoots"
+   "category": "Photoshoots",
+   "hidden": false,
+   "durations": [
+    "3hr"
+   ],
+   "minPeople": 1,
+   "maxPeople": 6,
+   "perPerson": false,
+   "photoshoot": true,
+   "guidedRide": false,
+   "course": false,
+   "slug": "cottages-photoshoot"
   },
   {
    "id": "joinup",
-   "category": "Lessons"
+   "category": "Lessons",
+   "hidden": false,
+   "durations": [
+    "1hr",
+    "1.5hr"
+   ],
+   "minPeople": 1,
+   "maxPeople": 2,
+   "perPerson": true,
+   "photoshoot": false,
+   "guidedRide": false,
+   "course": false,
+   "slug": "join-up-lesson"
   },
   {
    "id": "whisper",
-   "category": "Lessons"
+   "category": "Lessons",
+   "hidden": false,
+   "durations": [
+    "3hr"
+   ],
+   "minPeople": 1,
+   "maxPeople": 2,
+   "perPerson": false,
+   "photoshoot": false,
+   "guidedRide": false,
+   "course": true,
+   "slug": "horse-whisperer-course"
   },
   {
    "id": "masterclass",
-   "category": "Lessons"
+   "category": "Lessons",
+   "hidden": false,
+   "durations": [
+    "1hr",
+    "1.5hr"
+   ],
+   "minPeople": 1,
+   "maxPeople": 2,
+   "perPerson": false,
+   "photoshoot": false,
+   "guidedRide": false,
+   "course": false,
+   "slug": "horse-grooming"
   },
   {
    "id": "groupclinic",
-   "category": "Lessons"
+   "category": "Lessons",
+   "hidden": false,
+   "durations": [
+    "1.5hr"
+   ],
+   "minPeople": 3,
+   "maxPeople": 6,
+   "perPerson": false,
+   "photoshoot": false,
+   "guidedRide": false,
+   "course": false,
+   "slug": "group-clinic"
+  },
+  {
+   "id": "dressage",
+   "category": "Lessons",
+   "hidden": true,
+   "durations": [
+    "50min"
+   ],
+   "minPeople": 1,
+   "maxPeople": 1,
+   "perPerson": true,
+   "photoshoot": false,
+   "guidedRide": false,
+   "course": false,
+   "slug": "dressage-masterclass"
   }
  ],
  "categories": [
@@ -113,6 +248,9 @@
   ],
   "groupclinic": [
    "1.5hr"
+  ],
+  "dressage": [
+   "50min"
   ]
  },
  "times": {
@@ -221,13 +359,129 @@
    "1.5hr": [
     "8:30am"
    ]
+  },
+  "dressage": {
+   "50min": [
+    "8:30am",
+    "9:30am"
+   ]
   }
  },
+ "opening": {
+  "closedWeekdays": [
+   0
+  ],
+  "morningOnly": [
+   6
+  ],
+  "closedDates": []
+ },
+ "course": [
+  {
+   "dow": 1,
+   "start": "8:30am",
+   "end": "12:00pm"
+  },
+  {
+   "dow": 2,
+   "start": "8:30am",
+   "end": "12:00pm"
+  },
+  {
+   "dow": 4,
+   "start": "9:00am",
+   "end": "12:00pm"
+  }
+ ],
  "rules": {
   "weightMax": 78,
   "heavyFrom": 70,
   "maxHeavy": 2,
   "maxRiders": 5
+ },
+ "photos": {
+  "activities": {
+   "beach": {
+    "image": "images/beach-ride.jpg",
+    "imagePosition": "center 28%",
+    "gallery": null
+   },
+   "insta": {
+    "image": "images/insta-ride.jpg",
+    "imagePosition": "center 80%",
+    "gallery": null
+   },
+   "photo_beach": {
+    "image": "images/photo-beach.jpg",
+    "imagePosition": "center",
+    "gallery": [
+     "images/gallery-beach-1.jpg",
+     "images/gallery-beach-2.jpg",
+     "images/gallery-ricefield-1.jpg",
+     "images/gallery-ricefield-2.jpg"
+    ]
+   },
+   "photo_stable": {
+    "image": "images/photo-stable.jpg",
+    "imagePosition": "center",
+    "gallery": [
+     "images/gallery-stable-1.jpg",
+     "images/gallery-stable-2.jpg",
+     "images/gallery-stable-3.jpg",
+     "images/gallery-stable-4.jpg"
+    ]
+   },
+   "photo_paddock": {
+    "image": "images/photo-paddock-card.jpg",
+    "imagePosition": "center",
+    "gallery": [
+     "images/photo-paddock-card.jpg",
+     "images/gallery-paddock-2.jpg",
+     "images/gallery-paddock-3.jpg",
+     "images/gallery-paddock-4.jpg"
+    ]
+   },
+   "photo_cottages": {
+    "image": "images/photo-cottages.jpg",
+    "imagePosition": "center",
+    "gallery": [
+     "images/gallery-cottages-1.jpg",
+     "images/gallery-cottages-2.jpg",
+     "images/gallery-cottages-3.jpg",
+     "images/gallery-cottages-4.jpg"
+    ]
+   },
+   "joinup": {
+    "image": "images/join-up.jpg",
+    "imagePosition": "center",
+    "gallery": null
+   },
+   "whisper": {
+    "image": "images/horse-whisperer.jpg",
+    "imagePosition": "center 20%",
+    "gallery": null
+   },
+   "masterclass": {
+    "image": "images/grooming.jpg",
+    "imagePosition": "center",
+    "gallery": null
+   },
+   "groupclinic": {
+    "image": "images/group-clinic.jpg",
+    "imagePosition": "center",
+    "gallery": null
+   },
+   "dressage": {
+    "image": "images/dressage.jpg",
+    "imagePosition": "center 20%",
+    "gallery": null
+   }
+  },
+  "categories": {
+   "Rides": null,
+   "Photoshoots": "images/photo-paddock-card.jpg",
+   "Lessons": "images/lessons-category.jpg"
+  }
  },
  "text": {
   "en": {

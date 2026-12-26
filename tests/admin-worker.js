@@ -31,7 +31,7 @@ global.fetch = async (url, opts = {}) => {
   const method = opts.method || 'GET';
   if (u.hostname === 'script.google.com') {
     if (u.searchParams.get('key') !== global.ANALYTICS_KEY) return respond(200, { error: 'not allowed' });
-    return respond(200, { columns: ['ts_server', 'activity_id'], rows: [['2026-12-01T00:00:00.000Z', 'beach']] });
+    return respond(200, { columns: ['ts_server', 'activity_id', 'duration', 'dates_iso', 'num_people', 'total_price', 'outcome'], rows: global.LOG_ROWS || [['2026-12-01T00:00:00.000Z', 'beach']] });
   }
   if (u.hostname === 'ntfy.sh') { pushes.push({ title: opts.headers.Title, click: opts.headers.Click }); return respond(200, {}); }
   const body = opts.body ? JSON.parse(opts.body) : null;
@@ -286,12 +286,12 @@ env.AI = { run: async (model, input) => {
   check('a newer Claude is told to use the older handshake', (await rpcRaw('tools/list', {}, t.access_token, { 'MCP-Protocol-Version': '2026-07-28' })).status === 400);
   check('notifications get no answer', (await raw('POST', '/mcp', { headers: { Authorization: 'Bearer ' + t.access_token }, body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) })).status === 202);
   const tools = (await rpc('tools/list')).result.tools;
-  check('five tools, and only publish and undo can change the page', tools.length === 5 && tools.filter(x => !x.annotations.readOnlyHint).map(x => x.name).join() === 'publish_changes,undo_last_change');
+  check('seven tools, and only publish and undo can change the page', tools.length === 7 && tools.filter(x => !x.annotations.readOnlyHint).map(x => x.name).join() === 'publish_changes,undo_last_change');
   const tool = async (name, args) => { const r = (await rpc('tools/call', { name, arguments: args })).result; return { err: !!r.isError, text: r.content[0].text }; };
   const codeOf = text => (/confirmation code: (\S+)$/.exec(text) || [])[1];
 
   const see = await tool('see_booking_page', {});
-  check('Claude sees texts, prices, times and rules', ['[descs.beach]', '[prices.beach.1hr]', '[times.masterclass.1hr]', '[rules.weightMax]', '[hero]'].every(x => see.text.includes(x)) && !see.text.includes('times.whisper') && !see.text.includes('dressage]') && !see.text.includes('undefined'), see.text.slice(0, 300));
+  check('Claude sees texts, prices, times and rules', ['[descs.beach]', '[prices.beach.1hr]', '[times.masterclass.1hr]', '[rules.weightMax]', '[hero]'].every(x => see.text.includes(x)) && !see.text.includes('times.whisper') && see.text.includes('[visible.dressage]') && !see.text.includes('descs.dressage') && !see.text.includes('undefined'), see.text.slice(0, 300));
   check('it sees live edits, not just the defaults', see.text.includes('IDR 1,700,000') && see.text.includes('Book your ride'));
   const grooming = await tool('see_booking_page', { activity: 'masterclass', translations: true });
   check('one activity, with its translations', grooming.text.includes('Ajak teman gratis') && !grooming.text.includes('descs.beach'));
@@ -347,6 +347,91 @@ env.AI = { run: async (model, input) => {
   ]) check('refused: ' + what, (await tool('preview_changes', { changes: [c] })).err);
   const pr = await tool('preview_changes', { changes: [{ field: 'prices.groupclinic.1.5hr', value: 'IDR 6.500.000' }] });
   check('a price that is also in a description is pointed out', pr.text.includes('New: IDR 6,500,000') && /description \(descs.groupclinic\) still mentions 6,000,000/.test(pr.text), pr.text);
+
+  // ─── Activities, session lengths, opening days, course, photos (CONNECTOR-SETUP) ───
+  const pageOk = () => { const { JSDOM, VirtualConsole } = require('jsdom'); const { window } = new JSDOM(require('fs').readFileSync(path.join(__dirname, '../index.html'), 'utf8'), { url: 'https://book.saltycowboybali.com/?preview=1', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: new VirtualConsole() }); const c = readContent(), E = window.SC_ENGINE, problems = Array.from(E.setupProblems(c)); E.setContent(c); const st = JSON.parse(JSON.stringify(E.state())); window.close(); return { problems, act: id => st.activities.find(a => a.id === id), course: st.course }; };
+  const cleanStart = JSON.stringify(readContent());
+  const picnic = { category: 'Lessons', name: 'Sunset Picnic', name_indonesian: 'Piknik', name_russian: 'Пикник', description: 'Food on the sand \u2014 with ponies.', description_indonesian: 'Makan di pantai.', description_russian: 'Еда на пляже.', sessions: '45 min = 900000 @ 4pm; 90 minutes = IDR 1.200.000 @ 4:30pm, 8am', min_people: 2, max_people: 4, price_per_person: true };
+  const headN = refs.main;
+  const np = await tool('preview_changes', { new_activities: [picnic] });
+  check('a new activity can be previewed without publishing', !np.err && np.text.includes('45min = IDR 900,000 @ 4:00pm; 1.5hr = IDR 1,200,000 @ 8:00am, 4:30pm') && !np.text.includes('\u2014') && refs.main === headN, np.text);
+  check('its price cannot change between the preview and publishing', (await tool('publish_changes', { new_activities: [{ ...picnic, sessions: '45min = 100000 @ 4pm' }], confirmation_code: codeOf(np.text) })).err);
+  aiCalls.length = 0;
+  const nd = await tool('publish_changes', { new_activities: [picnic], confirmation_code: codeOf(np.text) });
+  let pg = pageOk();
+  check('a new activity goes live with its own translations', !nd.err && aiCalls.length === 0 && readContent().text.ru.activities.new_sunset_picnic === 'Пикник' && nd.text.includes('new_sunset_picnic'), nd.text);
+  check('the page accepts it', !pg.problems.length && pg.act('new_sunset_picnic').prices.join() === '45 min IDR 900,000,1.5 hr IDR 1,200,000' && pg.act('new_sunset_picnic').max === 4, pg.problems);
+  check('adding the same name again is refused', (await tool('preview_changes', { new_activities: [picnic] })).err);
+  const picSee = await tool('see_booking_page', { activity: 'new_sunset_picnic' });
+  check('Claude can read it back', ['[visible.new_sunset_picnic]', '[sessions.new_sunset_picnic]', '[people.new_sunset_picnic]', '[perPerson.new_sunset_picnic]'].every(x => picSee.text.includes(x)) && !picSee.text.includes('undefined'), picSee.text);
+  await publish([{ field: 'prices.new_sunset_picnic.45min', value: '950000' }, { field: 'times.new_sunset_picnic.45min', value: '3pm' }, { field: 'people.new_sunset_picnic', value: '1 to 6' }, { field: 'includes.new_sunset_picnic', value: 'Drinks', indonesian: 'Minuman', russian: 'Напитки' }]);
+  pg = pageOk();
+  check('and change it afterwards', !pg.problems.length && pg.act('new_sunset_picnic').prices[0] === '45 min IDR 950,000' && pg.act('new_sunset_picnic').max === 6 && readContent().times.new_sunset_picnic['45min'].join() === '3:00pm' && readContent().text.en.includes.new_sunset_picnic === 'Drinks');
+
+  await publish([{ field: 'sessions.beach', value: '1hr = 1700000 @ 8am, 5pm; 2hr = 2800000 @ 8am' }]);
+  pg = pageOk();
+  check('session lengths of an existing activity change', !pg.problems.length && pg.act('beach').durations.join() === '1hr,2hr' && pg.act('beach').prices[1] === '2 hr IDR 2,800,000', pg.act('beach'));
+  // The phone editor sends neither setup nor the new activity's prices back.
+  dt = await call('GET', '/api/draft', null, token);
+  const tc8 = JSON.parse(JSON.stringify(dt.body.content)); delete tc8.setup; delete tc8.times; tc8.text.en.prices = {}; tc8.text.en.heroSub = 'Phone again';
+  await call('POST', '/api/save', { content: tc8, uploads: [], baseSha: dt.body.sha }, token);
+  pg = pageOk();
+  check('a phone editor save keeps activities, lengths and their prices', !pg.problems.length && !!pg.act('new_sunset_picnic') && pg.act('beach').prices[1] === '2 hr IDR 2,800,000');
+  await publish([{ field: 'sessions.beach', value: '1hr = 1600000 @ 8am, 5pm; 1.5hr = 2200000 @ 8am, 4:30pm' }]);
+  check('the usual session lengths leave nothing behind', !readContent().setup.activities.beach && !(readContent().times || {}).beach && !readContent().text.en.prices.beach);
+
+  await publish([{ field: 'visible.insta', value: 'no' }, { field: 'visible.dressage', value: 'yes' }]);
+  pg = pageOk();
+  check('activities can be hidden and shown', !pg.problems.length && !pg.act('insta') && !!pg.act('dressage') && readContent().setup.activities.insta.hidden === true);
+  await publish([{ field: 'opening.closed_days', value: 'Sundays, wed' }, { field: 'opening.closed_dates', value: '2027-03-19 to 2027-03-21, 2027-05-01' }, { field: 'course.schedule', value: 'Friday 9am-12pm, Monday 8:30am to 12pm' }]);
+  pg = pageOk();
+  check('opening days and the course schedule change', !pg.problems.length && readContent().setup.opening.closedWeekdays.join() === '0,3' && readContent().setup.opening.closedDates.length === 4 && pg.course[1] === 'Mon 8:30am, Fri 9:00am', pg.course);
+  for (const [what, args] of [
+    ['a course on a closed day', { changes: [{ field: 'opening.closed_days', value: 'Sunday, Friday' }] }], ['a day that does not exist', { changes: [{ field: 'opening.closed_days', value: 'Funday' }] }],
+    ['a date that does not exist', { changes: [{ field: 'opening.closed_dates', value: '2027-02-30' }] }], ['hiding the last ride', { changes: [{ field: 'visible.beach', value: 'no' }] }],
+    ['a session with no price', { changes: [{ field: 'sessions.beach', value: '1hr @ 8am' }] }], ['an odd session length', { changes: [{ field: 'sessions.beach', value: '100min = 900000 @ 8am' }] }],
+    ['prices in two places at once', { changes: [{ field: 'sessions.beach', value: '1hr = 900000 @ 8am' }, { field: 'prices.beach.1hr', value: '800000' }] }],
+    ['a group size on a guided ride', { changes: [{ field: 'people.beach', value: '1 to 9' }] }], ['more riders than the rule', { new_activities: [{ ...picnic, name: 'Big Ride', category: 'Rides', max_people: 9 }] }],
+    ['a new activity with no Russian', { new_activities: [{ ...picnic, name: 'Other', description_russian: '' }] }], ['a new activity in a made-up category', { new_activities: [{ ...picnic, name: 'Other', category: 'Food' }] }], ['nothing at all', {}]
+  ]) check('refused: ' + what, (await tool('preview_changes', args)).err);
+
+  // Photos: a signed link, no login.
+  const linkOf = async p => (/https:\/\/\S+/.exec((await tool('get_photo_link', { photo: p })).text) || [])[0];
+  const big = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 1)]).toString('base64');
+  const send = (link, o) => raw('POST', '/photo', { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: new URL(link).searchParams.get('t'), jpg: big, ...o }) });
+  const l1 = await linkOf('new_sunset_picnic');
+  const pp = await raw('GET', l1.slice(B.length)), ph = await pp.text();
+  check('the photo link opens a page for that photo', pp.status === 200 && ph.includes('Sunset Picnic, main photo') && /script-src 'nonce-/.test(pp.headers.get('Content-Security-Policy')) && pp.headers.get('Referrer-Policy') === 'no-referrer');
+  const headP = refs.main;
+  check('a photo that is not a photo is refused', (await send(l1, { jpg: Buffer.from('<svg onload=alert(1)>'.repeat(20)).toString('base64') })).status === 400 && refs.main === headP);
+  check('a changed link is refused', (await raw('GET', l1.slice(B.length) + 'x')).status === 401 && (await raw('POST', '/photo', { body: JSON.stringify({ t: t.access_token, jpg: big }) })).status === 401);
+  const sp = await send(l1, { y: 20 });
+  const pic = readContent().photos.activities.new_sunset_picnic;
+  check('the chosen photo goes live', sp.status === 200 && pic.imagePosition === 'center 20%' && !!filesAt('main')[pic.image] && commits[refs.main].message === 'Content: New photo: Sunset Picnic, main photo (Simone, from Claude)', pic);
+  await send(await linkOf('photo_stable.gallery2'));
+  const gal = readContent().photos.activities.photo_stable;
+  check('a gallery photo changes only its own place', gal.gallery.length === 4 && gal.gallery.filter(g => g.startsWith('images/uploads/')).length === 1 && gal.gallery[1].startsWith('images/uploads/') && gal.image === undefined, gal);
+  await send(await linkOf('Lessons'));
+  check('a category photo changes', readContent().photos.categories.Lessons.startsWith('images/uploads/lessons-'));
+  check('unknown photos have no link', (await tool('get_photo_link', { photo: 'beach.gallery1' })).err && (await tool('get_photo_link', { photo: 'constructor' })).err);
+  const l2 = await linkOf('beach'), realNow = Date.now;
+  Date.now = () => realNow() + 31 * 60000;
+  check('the link stops working after 30 minutes', (await raw('GET', l2.slice(B.length))).status === 401);
+  Date.now = realNow;
+
+  // Booking requests: read only, no names.
+  check('booking requests say so when they cannot be read', (await tool('booking_requests', {})).err);
+  global.ANALYTICS_KEY = crypto2.createHmac('sha256', env.SESSION_SECRET).update('salty-cowboy-analytics-v1').digest('base64url');
+  global.LOG_ROWS = [['2026-12-01T00:00:00.000Z', 'beach', '1hr', '2026-12-28', 2, 3200000, ''], ['2026-12-05T00:00:00.000Z', '', 'Sunset Picnic, 45min', '2027-01-04', 1, 900000, 'confirmed']];
+  const br = await tool('booking_requests', {});
+  check('booking requests are listed, newest first', !br.err && br.text.indexOf('Sunset Picnic, 45min') < br.text.indexOf('IDR 3,200,000') && br.text.includes('2 people') && br.text.includes('outcome: confirmed') && br.text.includes('not confirmed bookings'), br.text);
+  const br2 = await tool('booking_requests', { visit_from: '2027-01-01', visit_to: '2027-01-31' });
+  check('and can be narrowed to a week or month', br2.text.startsWith('1 booking request,') && br2.text.includes('Picnic'), br2.text);
+  global.LOG_ROWS = global.ANALYTICS_KEY = undefined;
+
+  await publish([{ field: 'visible.insta', value: 'yes' }, { field: 'visible.dressage', value: 'no' }, { field: 'visible.new_sunset_picnic', value: 'no' }, { field: 'opening.closed_days', value: 'Sunday' }, { field: 'opening.closed_dates', value: 'none' }, { field: 'course.schedule', value: 'Monday 8:30am to 12:00pm, Tuesday 8:30am to 12:00pm, Thursday 9:00am to 12:00pm' }]);
+  pg = pageOk();
+  check('putting it all back leaves only the hidden new activity', !pg.problems.length && Object.keys(readContent().setup).join() === 'activities' && Object.keys(readContent().setup.activities).join() === 'new_sunset_picnic' && !pg.act('new_sunset_picnic') && !!pg.act('insta'), readContent().setup);
 
   const beforeUndo = readAt('main');
   await publish([{ field: 'heroSub', value: 'Oops', indonesian: 'Ups', russian: 'Ой' }]);
