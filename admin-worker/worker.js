@@ -32,7 +32,7 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     try {
       const viaClaude = await connectorRoute(request, env, url, {
-        HttpError, editors, sameSecret, sign, b64url, fromB64url, ghJson, readFile, readDraft, parseContentFile, commitContent, CONTENT_PATH
+        HttpError, editors, sameSecret, sign, b64url, fromB64url, ghJson, readFile, readDraft, parseContentFile, commitContent, analytics, CONTENT_PATH, MAX_UPLOAD_BYTES
       });
       if (viaClaude) return viaClaude;
       const route = request.method + " " + url.pathname;
@@ -238,7 +238,7 @@ async function readDraft(env) {
 function validateContent(content) {
   if (!content || typeof content !== "object" || Array.isArray(content)) throw new HttpError(400, "The changes were not in the expected shape.");
   const keys = Object.keys(content);
-  if (keys.some(k => k !== "text" && k !== "photos" && k !== "rules" && k !== "times")) throw new HttpError(400, "The changes were not in the expected shape.");
+  if (keys.some(k => k !== "text" && k !== "photos" && k !== "rules" && k !== "times" && k !== "setup")) throw new HttpError(400, "The changes were not in the expected shape.");
   const walk = (v, depth) => {
     if (depth > 6) throw new HttpError(400, "The changes were not in the expected shape.");
     if (typeof v === "string") {
@@ -281,7 +281,8 @@ async function save(request, env, who) {
 // Shared by the admin page and the Claude connector.
 //   given      { id: { "descs|beach": "..." }, ru: {...} } text already in that language: used
 //              as it is, instead of the automatic translation.
-//   keepTimes  the admin page cannot edit start times, so whatever is live stays.
+//   keepTimes  the admin page cannot edit start times or the setup (activities, session
+//              lengths, opening days, course schedule), so whatever is live stays.
 //   exact      put back an earlier version as it was, translations included (undo).
 async function commitContent(env, who, { content, uploads = [], summary: rawSummary, baseSha, from, given, keepTimes, exact }) {
   const summary = String(rawSummary || "").replace(/[\r\n]+/g, " ").trim().slice(0, 300);
@@ -297,7 +298,17 @@ async function commitContent(env, who, { content, uploads = [], summary: rawSumm
   const liveFile = pr ? await readFile(env, CONTENT_PATH, env.BASE_BRANCH) : current;
   const live = liveFile ? parseContentFile(liveFile.text) : {};
   // Bahasa and Russian follow the English (26 Dec 2026 ADMIN-AUTO-TRANSLATE, Ro).
-  if (keepTimes) { if (live.times) content.times = live.times; else delete content.times; }
+  if (keepTimes) {
+    for (const k of ["times", "setup"]) if (live[k]) content[k] = live[k]; else delete content[k];
+    // Where Claude set the session lengths, there has to be one price for each of them.
+    const acts = (live.setup && live.setup.activities) || {}, livePrices = (live.text && live.text.en && live.text.en.prices) || {};
+    for (const id of Object.keys(acts)) {
+      if (!acts[id].durations || !livePrices[id]) continue;
+      const en = (content.text = content.text || {}).en = content.text.en || {};
+      en.prices = en.prices || {};
+      if (!Array.isArray(en.prices[id]) || en.prices[id].length !== acts[id].durations.length) en.prices[id] = livePrices[id];
+    }
+  }
   const translated = exact ? "none" : await translateChanges(env, live, content, given);
   const fileText = contentFile(content);
   if (fileText.length > MAX_CONTENT_BYTES) throw new HttpError(413, "That is too much text to save.");

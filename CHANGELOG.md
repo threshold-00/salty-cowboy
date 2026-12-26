@@ -2,6 +2,16 @@
 
 All notable changes to the Salty Cowboy booking engine, most recent first.
 
+## 26 Dec 2026 (CONNECTOR-SETUP)
+
+Ro: "Let simone be able to update photos through the chat, and add new activities if needed - she can do all of this."
+
+- From her own Claude, Simone can now add an activity, hide or show one, change session lengths, group sizes, opening days, single closed dates and the Horse Whisperer Course days and times. Same preview, yes, publish and undo as before.
+- Photos: Claude gives her a private link for one photo. She taps it, chooses the photo, moves it up or down, and it goes live. A picture attached to the chat itself cannot be sent on by Claude.
+- Claude can read the booking requests sent from the page (no names). Confirming and changing bookings stays on WhatsApp.
+- Nothing changes on the live page until Simone changes something: no offering, price or rule is different, so there is no sheet update.
+- Worker needs a deploy for this.
+
 ## 26 Dec 2026 - Admin translation: horse riding glossary (ADMIN-TRANSLATE-GLOSSARY)
 
 A test translation of "Ride along the rice fields" into Bahasa came back as "Bersepeda" (cycling). The

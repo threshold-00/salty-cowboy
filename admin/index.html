@@ -298,20 +298,23 @@
       else if (p[3] !== "gallery") put(["photos", "activities", p[2], p[3]], values[f]);
     });
     // Prices are a list per activity (one per length), so any change sends the whole list.
-    Object.keys(S.defaults).forEach(function (f) {
+    var setup = (S.setup && S.setup.activities) || {};
+    Object.keys(values).forEach(function (f) {
       var p = f.split("|");
       if (p[0] !== "price" || p[2] !== "0") return;
       var list = [];
       for (var i = 0; ("price|" + p[1] + "|" + i) in values; i++) list.push("price|" + p[1] + "|" + i);
-      if (list.some(function (k) { return values[k] !== S.defaults[k]; })) put(["text", "en", "prices", p[1]], list.map(function (k) { return values[k]; }));
+      if ((setup[p[1]] && setup[p[1]].durations) || list.some(function (k) { return values[k] !== S.defaults[k]; })) put(["text", "en", "prices", p[1]], list.map(function (k) { return values[k]; }));
     });
     // The engine reads a gallery by position, so any change sends all four.
     S.engine.activities.forEach(function (a) {
       var slots = [0, 1, 2, 3].map(function (i) { return "photo|act|" + a.id + "|gallery|" + i; }).filter(function (f) { return f in values; });
       if (slots.some(function (f) { return values[f] !== S.defaults[f]; })) put(["photos", "activities", a.id, "gallery"], slots.map(function (f) { return values[f]; }));
     });
-    // Start times are changed from Simone's Claude, not here: shown as they are, never edited.
+    // Start times, activities, opening days and the course schedule are changed from
+    // Simone's Claude, not here: shown as they are, never edited.
     if (S.times) out.times = S.times;
+    if (S.setup) out.setup = S.setup;
     return out;
   }
   // The heading shows heroTitle1 and heroTitle2 as one line, so it is edited as one
@@ -651,7 +654,14 @@
       S.pr = d.pr;
       S.baseSha = d.sha;
       S.times = (d.content && d.content.times) || null;
+      S.setup = (d.content && d.content.setup) || null;
       S.baseline = flatten(d.content || {}, Object.assign({}, S.defaults));
+      // Fewer session lengths than the page started with: their old prices are gone too.
+      var changed = (S.setup && S.setup.activities) || {};
+      Object.keys(changed).forEach(function (id) {
+        if (!changed[id].durations) return;
+        for (var i = changed[id].durations.length; ("price|" + id + "|" + i) in S.baseline; i++) delete S.baseline["price|" + id + "|" + i];
+      });
       if (!S.built) S.values = Object.assign({}, S.baseline);
       S.built = true;
       $("loadingScreen").classList.add("hidden");
@@ -835,6 +845,8 @@
         o.when = new Date(o.ts_server);
         o.total = Number(String(o.total_price || 0).replace(/[^0-9.]/g, "")) || 0;
         o.people = Number(o.num_people) || 0;
+        // An activity added from Claude is logged by name, in front of its session length.
+        if (!o.activity_id) o.activity_id = String(o.duration || "").split(", ").slice(0, -1).join(", ") || "Not named";
         return o;
       }).filter(function (o) { return !isNaN(o.when.getTime()); });
       renderAnalytics();

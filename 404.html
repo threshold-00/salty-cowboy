@@ -523,11 +523,11 @@ const ACTIVITIES = [{
     image: "images/dressage.jpg",
     imagePosition: "center 20%"
   }]
-}].map(c => ({ ...c, items: c.items.filter(item => !item.hidden) }));
+}].map(c => ({ ...c, all: c.items, items: c.items.filter(item => !item.hidden) }));
 // An activity with hidden: true is dropped right here, so it is in no list, no
 // category card preview and no lookup. Its deep link falls back to the picker.
 const ALL_ACTIVITIES = ACTIVITIES.flatMap(c => c.items);
-const DRESSAGE_LISTED = ALL_ACTIVITIES.some(a => a.id === "dressage");
+let DRESSAGE_LISTED = ALL_ACTIVITIES.some(a => a.id === "dressage");
 
 // ─── DEEP LINKS ──────────────────────────────────────────────────────────────
 // A shareable URL per activity, e.g. book.saltycowboybali.com/beach-ride.
@@ -597,8 +597,27 @@ const DRESSAGE_SLOTS = ["8:30am", "9:30am"];
 // pickable slots. Customers who need different times message her instead.
 // Kept as a one-entry slot list so availableSlots, the drop effect and
 // section1Complete keep working unchanged; the effect below auto-selects it.
-const WHISPER_TIME = "Mon & Tue 8:30am, Thu 9:00am";
+let WHISPER_TIME = "Mon & Tue 8:30am, Thu 9:00am";
 const WHISPER_SLOTS = [WHISPER_TIME];
+// The Horse Whisperer Course runs Monday, Tuesday and Thursday of a single
+// Mon-Sat week, so there is exactly ONE valid set of days per week and the only
+// real choice is which week. courseWeekDates and everything after it follow from that.
+// Simone can change the schedule from Claude (content.js setup.course, see applySetup),
+// which updates this list, WHISPER_TIME and COURSE_LINE together.
+const COURSE_DOWS = [1, 2, 4];
+const COURSE_LINE = { perDay: "3 to 3.5 hr/day", days: "Course runs Mon 8:30am-12:00pm, Tue 8:30am-12:00pm, Thu 9:00am-12:00pm, all within one week" };
+// Opening days. Sundays closed, Saturday mornings only, unless content.js setup.opening
+// says otherwise. Days count from 0 = Sunday; closedDates are "2027-03-19".
+const DEFAULT_OPENING = { closedWeekdays: [0], morningOnly: [6], closedDates: [] };
+let OPENING = DEFAULT_OPENING;
+function isClosedDay(y, m, d) {
+  const date = new Date(y, m, d);
+  const iso = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
+  return OPENING.closedWeekdays.includes(date.getDay()) || OPENING.closedDates.includes(iso);
+}
+function isMorningOnly(s) {
+  return OPENING.morningOnly.includes(new Date(s.y, s.m, s.d).getDay());
+}
 // Beach shoots run at the same times as the rides (Simone, 8 Nov 2026): 8:00am,
 // or the one afternoon start per duration that finishes by 6pm. They read
 // RIDE_SLOTS directly, so the Saturday afternoon closure applies to them too.
@@ -659,7 +678,7 @@ function slotsFor(actObj, duration, dates) {
   if (CUSTOM_TIMES[actObj.id] && CUSTOM_TIMES[actObj.id][duration]) list = CUSTOM_TIMES[actObj.id][duration];
   // Closed Saturday afternoon. For a multi-day course, one Saturday in the set
   // is enough to restrict the whole course to a morning start.
-  if (dates && dates.length && dates.some(isSaturday)) {
+  if (dates && dates.length && dates.some(isMorningOnly)) {
     list = list.filter(s => slotHour(s) < 12);
   }
   return list;
@@ -779,6 +798,8 @@ const T = {
     w4Title: "Sorry, we can't accommodate this weight",
     w4Body: "It's nothing personal. We're committed to protecting our horses' backs from strain, so we're unable to safely match a horse for this weight. Riders over 78kg with clothes on cannot ride. We weigh riders at the stables, and bookings over 78kg are not refunded. You're welcome to try our off-saddle activities under 'Lessons' instead.",
     minAgeTitle: "Minimum age is 8",
+    minAgeAnyTitle: n => "Minimum age is " + n,
+    minAgeAnyBody: "Please check the age entered, or message us on WhatsApp about other options.",
     minAgeBody: "The Horse Whisperer Intensive Course is for participants aged 8 and over. Please check the age entered, or message us on WhatsApp about other options.",
     groomingLabel: "Grooming",
     gWet: "Wet grooming (with shampoo)",
@@ -802,6 +823,7 @@ const T = {
     whisperSchedule: [["Monday", "8:30am - 12:00pm"], ["Tuesday", "8:30am - 12:00pm"], ["Thursday", "9:00am - 12:00pm"]],
     whisperCustomTimes: "These are our usual course times. Need something different? Message Simone and she will do her best to fit you in.",
     satNote: "We close on Saturday afternoons, so only morning times are shown.",
+    morningOnlyNote: "We close in the afternoon on this day, so only morning times are shown.",
     fullDay: "Full day",
     matchedHorses: "Your matched horses",
     notesLabel: "Anything we should know? (optional)",
@@ -1020,6 +1042,8 @@ const T = {
     w4Title: "Mohon maaf, kami tidak dapat menerima berat ini",
     w4Body: "Ini bukan hal pribadi. Kami berkomitmen melindungi punggung kuda kami dari ketegangan, sehingga kami tidak dapat mencocokkan kuda dengan aman untuk berat ini. Penunggang di atas 78kg dengan pakaian tidak dapat berkuda. Kami menimbang penunggang di kandang, dan pemesanan di atas 78kg tidak dapat dikembalikan. Anda sangat kami persilakan mencoba aktivitas tanpa berkuda di menu 'Pelajaran'.",
     minAgeTitle: "Usia minimum 8 tahun",
+    minAgeAnyTitle: n => "Usia minimum (tahun): " + n,
+    minAgeAnyBody: "Silakan periksa kembali usia yang dimasukkan, atau hubungi kami di WhatsApp untuk pilihan lain.",
     minAgeBody: "Kursus Intensif Horse Whisperer diperuntukkan bagi peserta berusia 8 tahun ke atas. Silakan periksa kembali usia yang dimasukkan, atau hubungi kami di WhatsApp untuk pilihan lain.",
     groomingLabel: "Perawatan",
     gWet: "Perawatan basah (dengan sampo)",
@@ -1041,6 +1065,7 @@ const T = {
     whisperSchedule: [["Senin", "08.30 - 12.00"], ["Selasa", "08.30 - 12.00"], ["Kamis", "09.00 - 12.00"]],
     whisperCustomTimes: "Ini jadwal kursus kami yang biasa. Butuh waktu lain? Kirim pesan ke Simone dan dia akan berusaha menyesuaikan.",
     satNote: "Kami tutup pada Sabtu sore, jadi hanya waktu pagi yang ditampilkan.",
+    morningOnlyNote: "Kami tutup pada sore hari di tanggal ini, jadi hanya waktu pagi yang ditampilkan.",
     fullDay: "Sepanjang hari",
     matchedHorses: "Kuda yang cocok untuk Anda",
     notesLabel: "Ada yang perlu kami ketahui? (opsional)",
@@ -1254,6 +1279,8 @@ const T = {
     w4Title: "Извините, мы не можем принять этот вес",
     w4Body: "Ничего личного. Мы бережём спины наших лошадей от перегрузки, поэтому не можем безопасно подобрать лошадь для этого веса. Наездники свыше 78 кг в одежде не допускаются к прогулке. Мы взвешиваем наездников в конюшне, а бронирования свыше 78 кг не возвращаются. Будем рады видеть вас на занятиях без седла в разделе «Уроки».",
     minAgeTitle: "Минимальный возраст: 8 лет",
+    minAgeAnyTitle: n => "Минимальный возраст: " + n,
+    minAgeAnyBody: "Проверьте указанный возраст или напишите нам в WhatsApp о других вариантах.",
     minAgeBody: "Интенсивный курс «шепчущего с лошадьми» рассчитан на участников от 8 лет. Проверьте указанный возраст или напишите нам в WhatsApp о других вариантах.",
     groomingLabel: "Груминг",
     gWet: "Влажный груминг (с шампунем)",
@@ -1275,6 +1302,7 @@ const T = {
     whisperSchedule: [["Понедельник", "8:30 - 12:00"], ["Вторник", "8:30 - 12:00"], ["Четверг", "9:00 - 12:00"]],
     whisperCustomTimes: "Это наше обычное расписание курса. Нужно другое время? Напишите Симоне, и она постарается подстроиться.",
     satNote: "По субботам во второй половине дня мы закрыты, поэтому показано только утреннее время.",
+    morningOnlyNote: "В этот день мы закрыты после обеда, поэтому показано только утреннее время.",
     fullDay: "Весь день",
     matchedHorses: "Подобранные лошади",
     notesLabel: "Что-нибудь ещё? (необязательно)",
@@ -1493,7 +1521,14 @@ function applyRules(r) {
     t.last = next;
   }
   Object.assign(RULES, r);
-  for (const a of ALL_ACTIVITIES) if (a.guidedRide) a.maxPeople = r.maxRiders;
+  capRiders();
+}
+// Guided rides take exactly the riders-per-ride rule; a ride added from Claude can take fewer, never more.
+function capRiders() {
+  for (const a of ALL_ACTIVITIES) {
+    if (a.guidedRide) a.maxPeople = RULES.maxRiders;
+    else if (a.added && a.riding) a.maxPeople = Math.max(a.minPeople, Math.min(a.maxPeople, RULES.maxRiders));
+  }
 }
 function contentImage(src) {
   if (typeof src !== "string") return null;
@@ -1511,6 +1546,173 @@ function contentImage(src) {
 function contentText(v) {
   return typeof v === "string" && v.length <= 5000 ? v : null;
 }
+// ─── SETUP FROM CLAUDE (26 Dec 2026 CONNECTOR-SETUP) ─────────────────────────
+// Simone can add and hide activities, change session lengths, group sizes, opening
+// days and the course schedule from Claude (admin-worker/connector.js). They live in
+// content.js "setup"; prices stay in text.en.prices and start times in "times", one
+// per session length, in the same order. cleanSetup drops anything incomplete, so a
+// bad entry leaves that activity as it is here rather than showing a wrong price.
+//   setup.activities[id]: { hidden, durations, minPeople, maxPeople } on an existing one;
+//     an added one (id "new_...") also has category, perPerson, weight, experience, minAge
+//   setup.opening: { closedWeekdays, morningOnly, closedDates }
+//   setup.course: [{ dow, start, end }] in order, Monday (1) to Saturday (6)
+const SC_LENGTH_RE = /^(?:[1-9]|1[0-2]|[1-9]\.5|0\.5)hr$|^[1-9]\dmin$/;
+const SC_NEW_ID_RE = /^new_[a-z0-9_]{2,40}$/;
+const SC_DATE_RE = /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const DEFAULT_COURSE = [{ dow: 1, start: "8:30am", end: "12:00pm" }, { dow: 2, start: "8:30am", end: "12:00pm" }, { dow: 4, start: "9:00am", end: "12:00pm" }];
+const SETUP_BASE = {};
+for (const c of ACTIVITIES) for (const a of c.all) {
+  SETUP_BASE[a.id] = {
+    category: c.category, hidden: !!a.hidden, durations: a.durations.slice(), minPeople: a.minPeople || 1, maxPeople: a.maxPeople,
+    perPerson: !!(a.riding || a.perPerson), photoshoot: !!a.photoshoot, guidedRide: !!a.guidedRide, course: !!a.course
+  };
+}
+const COURSE_TEXT_KEYS = ["courseWeekNote", "sessionNote", "daysSelected", "whisperSchedule"];
+const SETUP_TEXT_BASE = JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(T).map(l => [l, {
+  prices: T[l].prices, course: Object.fromEntries(COURSE_TEXT_KEYS.map(k => [k, T[l][k]]))
+}]))));
+const SETUP_LINE_BASE = { ...COURSE_LINE, time: WHISPER_TIME };
+const lengthLabel = (d, lang) => {
+  const m = /^(\d+(?:\.\d+)?)(hr|min)$/.exec(d);
+  const n = lang === "en" ? m[1] : m[1].replace(".", ",");
+  return n + " " + { en: { hr: "hr", min: "min" }, id: { hr: "jam", min: "mnt" }, ru: { hr: "ч", min: "мин" } }[lang][m[2]];
+};
+function cleanSetup(c, problems) {
+  const out = { activities: {}, opening: null, course: null };
+  const o = c && c.setup;
+  if (!o || typeof o !== "object") return out;
+  const en = (c.text && c.text.en) || {};
+  const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+  for (const id of Object.keys(o.activities || {})) {
+    const s = o.activities[id], base = SETUP_BASE[id];
+    const no = why => problems.push("activity " + id + ": " + why);
+    if (!s || typeof s !== "object") { no("not in the expected shape"); continue; }
+    if (!base && !(SC_NEW_ID_RE.test(id) && ACTIVITIES.some(x => x.category === s.category))) { no("unknown activity or category"); continue; }
+    if (!base && !((en.activities || {})[id] && (en.descs || {})[id])) { no("has no name or description"); continue; }
+    const r = { hidden: s.hidden === undefined ? !!(base && base.hidden) : !!s.hidden };
+    if (s.durations !== undefined || !base) {
+      const d = s.durations, prices = (en.prices || {})[id], times = (c.times || {})[id] || {};
+      if (base && base.course) { no("the course has no session lengths to change"); continue; }
+      if (!Array.isArray(d) || !d.length || d.length > 6 || new Set(d).size !== d.length || !d.every(x => typeof x === "string" && SC_LENGTH_RE.test(x))) { no("session lengths are not a list like 1hr, 1.5hr, 45min"); continue; }
+      if (!Array.isArray(prices) || prices.length !== d.length || !prices.every(x => typeof x === "string" && SC_PRICE_RE.test(x))) { no("needs one price per session length"); continue; }
+      if (!d.every(x => Array.isArray(times[x]) && times[x].length && times[x].length <= 12 && times[x].every(y => SC_TIME_RE.test(y)))) { no("needs start times for every session length"); continue; }
+      r.durations = d.slice();
+    }
+    if (s.maxPeople !== undefined || s.minPeople !== undefined || !base) {
+      const min = s.minPeople === undefined ? (base ? base.minPeople : 1) : s.minPeople, max = s.maxPeople === undefined ? base && base.maxPeople : s.maxPeople;
+      if ((base && base.guidedRide) || !isInt(max, 1, 20) || !isInt(min, 1, max)) { no("group size is not allowed"); continue; }
+      r.minPeople = min; r.maxPeople = max;
+    }
+    if (!base) {
+      if (s.minAge !== undefined && !isInt(s.minAge, 1, 18)) { no("minimum age is not 1 to 18"); continue; }
+      Object.assign(r, { category: s.category, perPerson: !!s.perPerson, weight: !!s.weight, experience: !!s.experience, minAge: s.minAge || 0 });
+    }
+    out.activities[id] = r;
+  }
+  // A category card with nothing behind it would be a dead end.
+  for (const { category } of ACTIVITIES) {
+    const shown = Object.keys(SETUP_BASE).filter(id => SETUP_BASE[id].category === category && !(out.activities[id] || SETUP_BASE[id]).hidden).length +
+      Object.values(out.activities).filter(a => a.category === category && !a.hidden).length;
+    if (shown) continue;
+    problems.push(category + " has no activity left to show");
+    for (const id of Object.keys(SETUP_BASE)) if (SETUP_BASE[id].category === category && out.activities[id]) out.activities[id].hidden = SETUP_BASE[id].hidden;
+  }
+  if (o.opening !== undefined) {
+    const p = { ...DEFAULT_OPENING, ...o.opening };
+    const days = l => Array.isArray(l) && new Set(l).size === l.length && l.every(x => isInt(x, 0, 6));
+    if (days(p.closedWeekdays) && p.closedWeekdays.length < 7 && days(p.morningOnly) && Array.isArray(p.closedDates) && p.closedDates.length <= 400 && p.closedDates.every(x => SC_DATE_RE.test(x))) out.opening = p;
+    else problems.push("opening days are not in the expected shape");
+  }
+  if (o.course !== undefined) {
+    const l = o.course, closed = (out.opening || DEFAULT_OPENING).closedWeekdays;
+    if (Array.isArray(l) && l.length >= 2 && l.length <= 6 && l.every((x, i) => x && isInt(x.dow, 1, 6) && (!i || x.dow > l[i - 1].dow) && SC_TIME_RE.test(x.start) && SC_TIME_RE.test(x.end) && slotHour(x.end) > slotHour(x.start))) out.course = l;
+    else problems.push("the course schedule is not in the expected shape");
+    if (out.course && l.some(x => closed.includes(x.dow))) problems.push("the course runs on a day that is closed");
+  } else if ((out.opening || DEFAULT_OPENING).closedWeekdays.some(x => DEFAULT_COURSE.some(y => y.dow === x))) problems.push("the course runs on a day that is closed");
+  return out;
+}
+// Always starts from the page as written here, so calling it twice changes nothing.
+function applySetup(setup) {
+  for (const l of Object.keys(T)) T[l].prices = JSON.parse(JSON.stringify(SETUP_TEXT_BASE[l].prices));
+  for (const c of ACTIVITIES) {
+    c.all = c.all.filter(a => !a.added);
+    for (const a of c.all) {
+      const b = SETUP_BASE[a.id];
+      a.durations = b.durations.slice(); a.maxPeople = b.maxPeople; a.minPeople = b.minPeople; a.hidden = b.hidden;
+    }
+  }
+  for (const id of Object.keys(setup.activities)) {
+    const s = setup.activities[id];
+    let a = ACTIVITIES.flatMap(c => c.all).find(x => x.id === id);
+    if (!a) {
+      const cat = ACTIVITIES.find(c => c.category === s.category);
+      const first = cat.all[0];
+      a = { id, added: true, image: cat.categoryImage || (first && first.image), perPerson: s.perPerson, needsWeight: s.weight, noExperience: !s.experience };
+      if (s.category === "Rides") a.riding = true;
+      if (s.category === "Photoshoots") a.photoshoot = true;
+      if (s.minAge) a.minAge = s.minAge;
+      cat.all.push(a);
+      ACTIVITY_SLUGS[id] = id.slice(4).replace(/_/g, "-");
+    }
+    a.hidden = s.hidden;
+    if (s.maxPeople) { a.maxPeople = s.maxPeople; a.minPeople = s.minPeople; }
+    if (s.durations) {
+      a.durations = s.durations;
+      // The amounts are filled in from text.en.prices, with every other price.
+      for (const l of Object.keys(T)) T[l].prices[id] = s.durations.map(d => ({ l: lengthLabel(d, l), v: "" }));
+    }
+  }
+  for (const c of ACTIVITIES) c.items = c.all.filter(a => !a.hidden);
+  ALL_ACTIVITIES.splice(0, ALL_ACTIVITIES.length, ...ACTIVITIES.flatMap(c => c.items));
+  capRiders();
+  DRESSAGE_LISTED = ALL_ACTIVITIES.some(a => a.id === "dressage");
+  OPENING = setup.opening || DEFAULT_OPENING;
+  applyCourse(setup.course);
+}
+// The course's days, times and every sentence that states them.
+const COURSE_DAY_NAMES = {
+  en: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+  id: ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"],
+  ru: ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"],
+  ruOn: ["понедельникам", "вторникам", "средам", "четвергам", "пятницам", "субботам"]
+};
+function applyCourse(list) {
+  const whisper = ACTIVITIES.flatMap(c => c.all).find(a => a.id === "whisper");
+  const l = list || DEFAULT_COURSE;
+  COURSE_DOWS.splice(0, COURSE_DOWS.length, ...l.map(x => x.dow));
+  whisper.courseDays = l.length;
+  for (const lang of Object.keys(T)) Object.assign(T[lang], JSON.parse(JSON.stringify(SETUP_TEXT_BASE[lang].course)));
+  WHISPER_TIME = SETUP_LINE_BASE.time;
+  COURSE_LINE.perDay = SETUP_LINE_BASE.perDay;
+  COURSE_LINE.days = SETUP_LINE_BASE.days;
+  if (list) {
+    const short = x => COURSE_DAY_NAMES.en[x.dow - 1].slice(0, 3);
+    const hours = l.map(x => slotHour(x.end) - slotHour(x.start));
+    const num = (n, comma) => { const v = String(Math.round(n * 100) / 100); return comma ? v.replace(".", ",") : v; };
+    const total = hours.reduce((a, b) => a + b, 0), lo = Math.min(...hours), hi = Math.max(...hours);
+    const starts = [...new Set(l.map(x => x.start))];
+    WHISPER_TIME = starts.map(t => l.filter(x => x.start === t).map(short).join(" & ") + " " + t).join(", ");
+    COURSE_LINE.perDay = (lo === hi ? num(lo) : num(lo) + " to " + num(hi)) + " hr/day";
+    COURSE_LINE.days = "Course runs " + l.map(x => short(x) + " " + x.start + "-" + x.end).join(", ") + ", all within one week";
+    const join = (names, and) => names.length === 1 ? names[0] : names.slice(0, -1).join(", ") + " " + and + " " + names[names.length - 1];
+    const names = k => l.map(x => COURSE_DAY_NAMES[k][x.dow - 1]);
+    const clock = (t, sep, pad) => { const h = slotHour(t), m = Math.round(h % 1 * 60); return String(Math.floor(h)).padStart(pad, "0") + sep + String(m).padStart(2, "0"); };
+    const ruDays = l.length < 5 ? "дня" : "дней";
+    T.en.courseWeekNote = "The course runs " + join(names("en"), "and") + ", all within a single week.";
+    T.id.courseWeekNote = "Kursus berlangsung " + join(names("id"), "dan") + ", semuanya dalam satu minggu yang sama.";
+    T.ru.courseWeekNote = "Курс проходит по " + join(names("ruOn"), "и") + ", всё в течение одной недели.";
+    T.en.sessionNote = "The course runs a total of " + num(total) + " hours across " + l.length + " days, including 2 hours choice of grooming or another related activity. Only one course booking is taken per week.";
+    T.id.sessionNote = "Kursus ini berdurasi total " + num(total, true) + " jam selama " + l.length + " hari, termasuk 2 jam pilihan grooming atau kegiatan terkait lainnya. Hanya satu pemesanan kursus yang diterima per minggu.";
+    T.ru.sessionNote = "Общая продолжительность курса: " + num(total, true) + " ч за " + l.length + " " + ruDays + ", включая 2 часа на выбор: груминг или другое подобное занятие. В неделю принимается только одна бронь на курс.";
+    T.en.daysSelected = "of " + l.length + " days selected";
+    T.id.daysSelected = "dari " + l.length + " hari dipilih";
+    T.ru.daysSelected = "из " + l.length + " дней выбрано";
+    T.en.whisperSchedule = l.map(x => [COURSE_DAY_NAMES.en[x.dow - 1], x.start + " - " + x.end]);
+    T.id.whisperSchedule = l.map(x => [COURSE_DAY_NAMES.id[x.dow - 1], clock(x.start, ".", 2) + " - " + clock(x.end, ".", 2)]);
+    T.ru.whisperSchedule = l.map(x => [COURSE_DAY_NAMES.ru[x.dow - 1], clock(x.start, ":", 1) + " - " + clock(x.end, ":", 1)]);
+  }
+  WHISPER_SLOTS[0] = WHISPER_TIME;
+}
 // Copies the editable parts of T and ACTIVITIES, for the admin page.
 function snapshotEditable() {
   const text = {};
@@ -1524,7 +1726,7 @@ function snapshotEditable() {
   text.en.prices = {};
   for (const id of Object.keys(T.en.prices || {})) text.en.prices[id] = T.en.prices[id].map(p => p.v);
   const activities = {};
-  for (const a of ALL_ACTIVITIES) {
+  for (const a of ACTIVITIES.flatMap(c => c.all)) {
     activities[a.id] = { image: a.image || null, imagePosition: a.imagePosition || "center", gallery: a.gallery ? a.gallery.slice() : null };
   }
   const categories = {};
@@ -1534,6 +1736,7 @@ function snapshotEditable() {
 function applyContentOverrides(c) {
   if (!c || typeof c !== "object") return;
   try {
+    applySetup(cleanSetup(c, []));
     const text = c.text && typeof c.text === "object" ? c.text : {};
     for (const lang of Object.keys(T)) {
       const o = text[lang];
@@ -1563,6 +1766,11 @@ function applyContentOverrides(c) {
       }
     }
     CUSTOM_TIMES = cleanTimes(c.times);
+    // An activity added from Claude shows its English wherever a translation is missing.
+    for (const a of ALL_ACTIVITIES) {
+      if (!a.added) continue;
+      for (const lang of Object.keys(T)) for (const m of ["activities", "descs"]) if (!T[lang][m][a.id]) T[lang][m][a.id] = T.en[m][a.id];
+    }
     const rules = cleanRules(c.rules);
     if (rules) applyRules(rules);
     const photos = c.photos && typeof c.photos === "object" ? c.photos : {};
@@ -1596,7 +1804,7 @@ if (SC_PREVIEW === "1") {
     // screen, scroll position and choices stay where they are.
     setContent: function (c) {
       for (const cat of ACTIVITIES) if (!SC_DEFAULTS.photos.categories[cat.category]) delete cat.categoryImage;
-      for (const a of ALL_ACTIVITIES) {
+      for (const a of ACTIVITIES.flatMap(cat => cat.all)) {
         const d = SC_DEFAULTS.photos.activities[a.id];
         if (d) { a.image = d.image || a.image; a.imagePosition = d.imagePosition; if (d.gallery) a.gallery = d.gallery.slice(); }
       }
@@ -1606,10 +1814,21 @@ if (SC_PREVIEW === "1") {
     },
     // What a customer reads about the rules for all rides, for the admin page's Rules screen.
     rulesPreview: function () { return [T.en.groups.beach, T.en.w3Body]; },
-    activities: ALL_ACTIVITIES.map(a => ({ id: a.id, category: categoryForActivityId(a.id), photoshoot: !!a.photoshoot, slug: ACTIVITY_SLUGS[a.id] })),
+    get activities() { return ALL_ACTIVITIES.map(a => ({ id: a.id, category: categoryForActivityId(a.id), photoshoot: !!a.photoshoot, slug: ACTIVITY_SLUGS[a.id] })); },
     // For the Claude connector (admin-worker/defaults.json, written by tests/editable-defaults.js).
-    durations: Object.fromEntries(ALL_ACTIVITIES.map(a => [a.id, a.durations.slice()])),
-    times: Object.fromEntries(ALL_ACTIVITIES.filter(a => !a.course).map(a => [a.id, Object.fromEntries(a.durations.map(d => [d, slotsFor(a, d, []).slice()]))])),
+    slugs: ACTIVITY_SLUGS,
+    setupDefaults: { activities: SETUP_BASE, opening: DEFAULT_OPENING, course: DEFAULT_COURSE },
+    durations: Object.fromEntries(Object.keys(SETUP_BASE).map(id => [id, SETUP_BASE[id].durations.slice()])),
+    times: Object.fromEntries(ACTIVITIES.flatMap(c => c.all).filter(a => !a.course).map(a => [a.id, Object.fromEntries(a.durations.map(d => [d, slotsFor(a, d, []).slice()]))])),
+    // Anything in this content the page would refuse, in words (tests/content-check.js).
+    setupProblems: function (c) { const problems = []; cleanSetup(c, problems); return problems; },
+    state: function () {
+      return {
+        activities: ALL_ACTIVITIES.map(a => ({ id: a.id, durations: a.durations, prices: T.en.prices[a.id].map(p => p.l + " " + p.v), max: a.maxPeople, min: a.minPeople || 1, image: a.image })),
+        course: [COURSE_DOWS.slice(), WHISPER_TIME, COURSE_LINE.perDay, COURSE_LINE.days, T.en.courseWeekNote, T.en.sessionNote, T.en.daysSelected, T.en.whisperSchedule],
+        closed: (y, m, d) => isClosedDay(y, m, d)
+      };
+    },
     slotsFor: (id, duration, dates) => slotsFor(ALL_ACTIVITIES.find(a => a.id === id), duration, dates),
     categories: ACTIVITIES.map(c => c.category),
     // Same choice as the category card's intro in the App below.
@@ -3127,11 +3346,6 @@ function isPastDate(year, month, day) {
   return d < today;
 }
 
-// The Horse Whisperer Course runs Monday, Tuesday and Thursday of a single
-// Mon-Sat week, so there is exactly ONE valid set of days per week and the only
-// real choice is which week. Everything below follows from that.
-const COURSE_DOWS = [1, 2, 4];
-
 // The three course days of the week containing s, in order. Handles a week that
 // straddles a month or year boundary, since Date normalises the overflow.
 function courseWeekDates(s) {
@@ -3151,7 +3365,7 @@ function courseWeekDates(s) {
 // gone).
 function courseWeekBookable(s) {
   return courseWeekDates(s).every(function (x) {
-    return !isPastDate(x.y, x.m, x.d);
+    return !isPastDate(x.y, x.m, x.d) && !isClosedDay(x.y, x.m, x.d);
   });
 }
 // Stroke chevron for the Step 2 accordion headings (sections 1/2/3). Points
@@ -3185,9 +3399,10 @@ const DAY_NAMES = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 // flat rate, awaiting Simone's sign-off like the other derived prices.
 const DURATION_HOURS = { "1hr": 1, "1.5hr": 1.5, "2hr": 2, "2.5hr": 2.5, "3hr": 3 };
 function photographerAddonPrice(duration) {
-  const hours = DURATION_HOURS[duration];
+  const m = /^(\d+(?:\.\d+)?)(hr|min)$/.exec(duration || "");
+  const hours = DURATION_HOURS[duration] || (m ? (m[2] === "hr" ? +m[1] : +m[1] / 60) : 0);
   if (!hours) return null;
-  return { price: hours * 2000000, photos: hours * 20 };
+  return { price: Math.round(hours * 2000000), photos: Math.round(hours * 20) };
 }
 function durationHrLabel(duration) {
   const m = /^(\d+(?:\.\d+)?)hr$/.exec(duration || "");
@@ -3217,7 +3432,7 @@ function buildWhatsAppMessage({
   lines.push("");
   // The Horse Whisperer Course's three days aren't a flat "3hr" like the
   // durationLabel says, so override just this line's suffix for it.
-  const activityDurationSuffix = actObj && actObj.id === "whisper" ? "3 to 3.5 hr/day" : durationLabel;
+  const activityDurationSuffix = actObj && actObj.id === "whisper" ? COURSE_LINE.perDay : durationLabel;
   if (actObj) lines.push("Activity: " + T.en.activities[actObj.id] + (activityDurationSuffix ? " (" + activityDurationSuffix + ")" : ""));
   if (grooming) lines.push("Grooming: " + (grooming === "wet" ? "Wet" : "Dry"));
   if (photographerAddon) {
@@ -3266,7 +3481,7 @@ function buildWhatsAppMessage({
     const heavy = riders.filter(r => r.weight === "w3").length;
     if (heavy > 0) lines.push("⚠️ " + heavy + " rider(s) over " + RULES.heavyFrom + "kg, needs a heavier-weight horse");
   }
-  if (isCourse) lines.push("Course runs Mon 8:30am-12:00pm, Tue 8:30am-12:00pm, Thu 9:00am-12:00pm, all within one week");
+  if (isCourse) lines.push(COURSE_LINE.days);
   lines.push("");
   lines.push("Notes: " + (notes && notes.trim() ? notes.trim() : "None"));
   lines.push("");
@@ -3567,6 +3782,8 @@ function App() {
   }
   const actObj = ALL_ACTIVITIES.find(a => a.id === activity);
   const isPhotoshoot = actObj?.photoshoot === true;
+  // A photoshoot added from Claude has no gallery, so it gets the header photo instead.
+  const showsGallery = isPhotoshoot && !actObj.added;
   const isRiding = actObj?.riding === true;
   // Weight rules apply to every riding activity, plus Beach Photoshoot since
   // riders mount a horse for that shoot. No other photoshoot involves mounting.
@@ -3681,8 +3898,8 @@ function App() {
     if (isPastDate(calYear, calMonth, day)) return false;
     const d = new Date(calYear, calMonth, day);
     const dow = d.getDay();
-    if (dow === 0) return false;
-    if (isWhisper && (dow === 3 || dow === 5 || dow === 6)) return false;
+    if (isClosedDay(calYear, calMonth, day)) return false;
+    if (isCourse && !COURSE_DOWS.includes(dow)) return false;
     // A course is booked a week at a time. Every day of a week that cannot be
     // completed is greyed out, so it is impossible to tap into a dead end.
     // Days in OTHER bookable weeks stay live on purpose: tapping one moves the
@@ -3818,7 +4035,7 @@ function App() {
   const totalPrice = unitPrice * mult + photographerPrice;
   const totalPriceStr = "IDR " + totalPrice.toLocaleString("en-US");
   const availableSlots = slotsFor(actObj, duration, sortedDates);
-  const anySaturday = sortedDates.some(isSaturday);
+  const anyMorningOnly = sortedDates.some(isMorningOnly);
   // If the picked time stops being offered (e.g. the date moved to a Saturday),
   // drop it rather than sending Simone a slot we don't run.
   useEffect(() => {
@@ -3879,13 +4096,15 @@ function App() {
       const vals = riders.map(r => (r[key] === undefined || r[key] === null) ? "" : String(r[key]));
       return vals.some(v => v !== "") ? vals.join(",") : "";
     };
+    // The log only accepts the ids it knows, so an activity added from Claude
+    // goes in with a blank id and its English name beside the session length.
     return {
       ts_client: new Date().toISOString(),
       ref: ref,
       session_id: SESSION_ID,
       lang: lang,
-      activity_id: actObj ? actObj.id : "",
-      duration: duration || "",
+      activity_id: actObj && !actObj.added ? actObj.id : "",
+      duration: actObj && actObj.added ? T.en.activities[actObj.id] + ", " + duration : duration || "",
       // is_course was dropped in schema v2: it was true only for `whisper` and so
       // restated activity_id. A derived column earns its place only when the
       // derivation is painful in a sheet formula; this one was `=activity_id="whisper"`.
@@ -4195,7 +4414,7 @@ function App() {
      the card's -48px overlap onto it (see .detail-header-card) are both
      switched off for isPhotoshoot; every other category is unaffected and
      still gets the plain image band exactly as before. */
-  isPhotoshoot && /*#__PURE__*/React.createElement("div", {
+  showsGallery && /*#__PURE__*/React.createElement("div", {
     className: "gallery-row"
   }, [0, 1, 2, 3].map(i => /*#__PURE__*/React.createElement("div", {
     key: i,
@@ -4261,7 +4480,7 @@ function App() {
      the true 623px desktop width, since the math (percent vs. resulting
      crop window) didn't match observed rendering closely enough to trust
      outright. Re-tune per photo if any of these images are ever swapped. */
-  !isPhotoshoot && /*#__PURE__*/React.createElement("div", {
+  !showsGallery && /*#__PURE__*/React.createElement("div", {
     className: "detail-header-image",
     style: actObj?.image ? {
       backgroundImage: "url(" + actObj.image + ")",
@@ -4270,7 +4489,7 @@ function App() {
     } : undefined
   }), /*#__PURE__*/React.createElement("div", {
     className: "detail-header-card",
-    style: isPhotoshoot ? { marginTop: 0 } : undefined
+    style: showsGallery ? { marginTop: 0 } : undefined
   }, /*#__PURE__*/React.createElement("h2", {
     className: "section-title"
   }, t.activities[actObj?.id]), /*#__PURE__*/React.createElement("p", {
@@ -4416,9 +4635,9 @@ function App() {
       marginTop: 0,
       marginBottom: 10
     }
-  }, t.timeSlot), anySaturday && /*#__PURE__*/React.createElement("div", {
+  }, t.timeSlot), anyMorningOnly && /*#__PURE__*/React.createElement("div", {
     className: "sat-note"
-  }, t.satNote), isWhisper ? /*#__PURE__*/React.createElement("div", {
+  }, sortedDates.filter(isMorningOnly).every(isSaturday) ? t.satNote : t.morningOnlyNote), isWhisper ? /*#__PURE__*/React.createElement("div", {
     className: "whisper-schedule"
   }, t.whisperSchedule.map(row => /*#__PURE__*/React.createElement("div", {
     key: row[0],
@@ -4558,9 +4777,9 @@ function App() {
       className: "ww-icon"
     }, "⚠️"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
       className: "ww-title"
-    }, t.minAgeTitle), /*#__PURE__*/React.createElement("div", {
+    }, actObj.added ? t.minAgeAnyTitle(minAge) : t.minAgeTitle), /*#__PURE__*/React.createElement("div", {
       className: "ww-body"
-    }, t.minAgeBody))))), showWeight && /*#__PURE__*/React.createElement("div", {
+    }, actObj.added ? t.minAgeAnyBody : t.minAgeBody))))), showWeight && /*#__PURE__*/React.createElement("div", {
       className: "rider-field"
     }, /*#__PURE__*/React.createElement("div", {
       className: "field-label"

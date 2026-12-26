@@ -35,7 +35,7 @@ function checkImage(where, v) {
 }
 
 if (content) {
-  for (const k of Object.keys(content)) if (k !== 'text' && k !== 'photos' && k !== 'rules' && k !== 'times') problems.push('unknown section "' + k + '"');
+  for (const k of Object.keys(content)) if (k !== 'text' && k !== 'photos' && k !== 'rules' && k !== 'times' && k !== 'setup') problems.push('unknown section "' + k + '"');
   // Rules for all rides (20 Dec 2026 ADMIN-RULES): same limits as cleanRules in index.html,
   // which ignores the whole rules object if any of these fail.
   if (content.rules !== undefined) {
@@ -52,7 +52,20 @@ if (content) {
     if (!(r.maxHeavy >= 0 && r.maxHeavy <= r.maxRiders)) problems.push('heavier riders per booking must be 0 to the riders per ride');
   }
   // Start times (26 Dec 2026 CLAUDE-CONNECTOR): same limits as cleanTimes in index.html.
-  const DURATIONS = JSON.parse(fs.readFileSync(path.join(ROOT, 'admin-worker/defaults.json'), 'utf8')).durations;
+  // Activities, session lengths, opening days and course schedule (26 Dec 2026 CONNECTOR-SETUP):
+  // the page itself says what it would refuse.
+  const DURATIONS = { ...JSON.parse(fs.readFileSync(path.join(ROOT, 'admin-worker/defaults.json'), 'utf8')).durations };
+  if (content.setup !== undefined) {
+    const { JSDOM, VirtualConsole } = require('jsdom');
+    const { window } = new JSDOM(html, { url: 'https://book.saltycowboybali.com/?preview=1', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: new VirtualConsole() });
+    problems.push(...Array.from(window.SC_ENGINE.setupProblems(content)));
+    for (const k of Object.keys(content.setup)) if (!['activities', 'opening', 'course'].includes(k)) problems.push('unknown setup "' + k + '"');
+    for (const [id, a] of Object.entries(content.setup.activities || {})) {
+      if (/^new_[a-z0-9_]+$/.test(id)) IDS.push(id);
+      if (a.durations) DURATIONS[id] = a.durations;
+    }
+    window.close();
+  }
   for (const [id, byDur] of Object.entries(content.times || {})) {
     if (!DURATIONS[id] || id === 'whisper') { problems.push('times for "' + id + '" cannot be set'); continue; }
     for (const [d, list] of Object.entries(byDur)) {

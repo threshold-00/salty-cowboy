@@ -150,8 +150,8 @@ Worker, **Ro approves before anything is live**, and all three languages edited 
   and the save still goes through (`translated: "failed"`). Prices are not translated.
 - **Simone's own Claude can edit too (26 Dec 2026 CLAUDE-CONNECTOR, Ro).** `admin-worker/connector.js`
   serves a Claude custom connector at `<Worker>/mcp`: OAuth login with the `EDITORS` passwords (stateless,
-  signed with `SESSION_SECRET`, Claude's callback addresses only) and five tools (read, preview, publish,
-  recent changes, undo). Publishing needs the code from a preview of the same changes. It commits through
+  signed with `SESSION_SECRET`, Claude's callback addresses only) and seven tools (read, preview, publish,
+  photo link, booking requests, recent changes, undo). Publishing needs the code from a preview of the same changes. It commits through
   the same `commitContent` as the editor.
   - **Start times are now content:** `content.js` `times[id][duration]` wins over the slot tables in
     `index.html` (`cleanTimes`, `slotsFor`). **Before changing a start time in code, check `content.js`
@@ -159,6 +159,25 @@ Worker, **Ro approves before anything is live**, and all three languages edited 
   - **`admin-worker/defaults.json` is generated.** After changing any editable text, price, slot, duration
     or rule default in `index.html`, run `cd tests && node editable-defaults.js --write`. CI fails if you
     forget, and the connector would otherwise show Simone old values. The Worker reads it from `main`.
+- **Simone can add activities and change the structure from Claude (26 Dec 2026 CONNECTOR-SETUP, Ro: "she
+  can do all of this").** `content.js` `setup` holds it: `activities[id]` (`hidden`, `durations`,
+  `minPeople`/`maxPeople`; an added one has an id starting `new_`), `opening` (closed weekdays,
+  morning-only days, closed dates) and `course` (the Horse Whisperer days and times). **Before changing
+  any of those in code, check `content.js` for `setup`.** This supersedes "durations, time slots, group
+  caps are not editable" above.
+  - `cleanSetup` / `applySetup` in `index.html` read it. Every override is checked whole: changed session
+    lengths need one price (`text.en.prices[id]`) and start times (`times[id]`) per length, in the same
+    order, or the activity stays as it is in code. `SC_ENGINE.setupProblems(content)` says what is wrong,
+    and `content-check.js` fails on it.
+  - `applyCourse` writes every sentence that states the course schedule, in three languages, but the
+    Horse Whisperer description and Includes line are ordinary texts; the connector points them out.
+  - `DRESSAGE_LISTED` can now change at run time: Simone can show Dressage from Claude.
+  - An added activity has no gallery, shows its category's photo until it gets its own, and goes into the
+    booking log with a blank `activity_id` and "Name, length" as `duration` (the Apps Script refuses ids
+    it does not know).
+  - Photos: Claude cannot pass a chat picture to a custom connector, so `get_photo_link` returns a signed
+    30-minute link (`<Worker>/photo`) that needs no login and changes that one photo.
+  - The phone editor carries `setup` and `times` along and the Worker keeps the live ones on its saves.
 - **Everything goes live on save (20 Dec 2026 ADMIN-ALL-LIVE, Ro: "It all goes live once you save").**
   The Worker commits `content.js` and any new photos to `main` in one commit; there is no `content-draft`
   pull request and no approval step any more. This supersedes every "wait for Ro" / "Ro approves" /
