@@ -2,6 +2,13 @@
 
 All notable changes to the Salty Cowboy booking engine, most recent first.
 
+## 26 Dec 2026 - Admin translation: horse riding glossary (ADMIN-TRANSLATE-GLOSSARY)
+
+A test translation of "Ride along the rice fields" into Bahasa came back as "Bersepeda" (cycling). The
+translator now gets a short glossary per language: every ride is on a horse (berkuda, menunggang kuda;
+верхом), plus stable, rice fields, grooming, lesson and photoshoot. `translate` is also exported so a
+real translation can be checked with `wrangler dev --remote` without touching the live Worker.
+
 ## 26 Dec 2026 - Horse grooming: bold "Bring a friend for free!" and new text (GROOMING-BOLD)
 
 Simone's request. "Bring a friend for free!" is bold in the grooming description in English, Indonesian
